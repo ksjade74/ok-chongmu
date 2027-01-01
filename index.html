@@ -23,6 +23,7 @@
   <div id="dots" class="dots"></div>
 </section>
 <p id="sample" class="sample" hidden>지어낸 예시입니다. <a href="#members">회원</a>에서 지우고 시작할 수 있습니다.</p>
+<div id="editBar" class="editbar" hidden><b id="editName"></b><button type="button" class="line" id="editCancel">취소</button><button type="button" class="main" id="editSave">저장</button></div>
 <div id="problems" class="problems" aria-live="polite"></div>
 
 <main>
@@ -48,9 +49,15 @@
     <ul class="card people" id="people"></ul>
   </section>
   <section id="view-text" hidden>
+    <p class="hint intro">모임 뒤 밴드나 단톡방에 올릴 글입니다. 비용과 참석을 넣으면 저절로 써집니다.</p>
     <div class="card"><pre id="notice"></pre></div>
-    <button type="button" class="main wide" id="copyNotice">안내 글 복사</button>
-    <button type="button" class="line wide" id="copyLedger">PC 장부용 복사</button>
+    <button type="button" class="main wide" id="shareNotice">밴드·카톡으로 보내기</button>
+    <button type="button" class="line wide" id="copyNotice">글 복사</button>
+    <div class="card">
+      <h2>PC 장부에 옮기기</h2>
+      <p class="hint">회원에게 보내는 글이 아닙니다. 복사해서 팀장에게 주면 PC 장부에 적습니다.</p>
+      <button type="button" class="line wide" id="copyLedger">팀장에게 줄 장부 글 복사</button>
+    </div>
   </section>
   <section id="view-members" hidden>
     <form class="card add" id="memberForm">
@@ -93,7 +100,7 @@
 </main>
 
 <nav class="tabs" aria-label="화면">
-  <a href="#home">홈</a><a href="#cost">모임 내역</a><a href="#pay">낼 돈</a><a href="#text">안내 글</a><a href="#members">회원</a>
+  <a href="#home">홈</a><a href="#cost">모임 내역</a><a href="#pay">낼 돈</a><a href="#text">밴드 글</a><a href="#members">회원</a>
 </nav>
 <div id="toast" class="toast" role="status"></div>
 

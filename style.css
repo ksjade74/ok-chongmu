@@ -133,3 +133,9 @@ pre { font: inherit; white-space: pre-wrap; margin-top: .5rem; }
 .qr canvas { display: block; width: min(100%, 64dvh); margin: 0 auto .625rem; image-rendering: pixelated; }
 .qr video { display: block; width: min(100%, 60dvh); aspect-ratio: 1; object-fit: cover; margin: 0 auto .75rem; background: var(--navy); border-radius: .375rem; }
 #qrState { min-height: 3rem; }
+
+.editbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: .5rem; padding: .625rem 1rem; background: #fff; border-bottom: 1px solid var(--card); }
+.editbar[hidden] { display: none; }
+.editbar b { flex: 1; }
+.editing .tabs { grid-template-columns: repeat(3, 1fr); }
+.editing #noMeeting, .editing .tabs a[href="#home"], .editing .tabs a[href="#members"] { display: none; }

@@ -90,6 +90,7 @@
     const [y, m, d] = (자료.모임일 || "").split("-").map(Number);
     const 쓴차수 = r.차수.filter((c) => c.금액 > 0), 정모 = 쓴차수.length ? "정모 " : "", 걷은이름 = Object.keys(걷은표(r.걷음)).join("·");
     const 글 = [m ? `[${y}년 ${m}월 ${정모}회비 안내]` : `[${정모}회비 안내]`];
+    if (자료.안내) 글.push("", 자료.안내);
     if (m && 정모) 글.push("", `모임 날짜: ${m}월 ${d}일`);
     for (const c of 쓴차수) {
       글.push("", `■ ${c.번호}차${c.장소.trim() ? ` ${c.장소.trim()}` : ""}`, `${원(c.금액)} (${이름(c.결제)} 계산)`);
@@ -116,7 +117,7 @@
     const 이름 = (id) => (id === "통장" ? "통장" : r.사람.find((p) => p.id === id)?.이름 || "통장");
     const [y, m, d] = (자료.모임일 || "").split("-");
     return JSON.stringify({
-      월: m ? `${y}-${m}` : "", ...(m && r.차수.some((c) => c.금액 > 0) ? { 모임일: `${Number(m)}월 ${Number(d)}일` } : {}),
+      월: m ? `${y}-${m}` : "", ...(m && r.차수.some((c) => c.금액 > 0) ? { 모임일: `${Number(m)}월 ${Number(d)}일` } : {}), ...(자료.안내 ? { 안내: 자료.안내 } : {}),
       차수: r.차수.filter((c) => c.금액 > 0).map((c) => ({ 장소: c.장소.trim(), 금액: c.금액, 계산: 이름(c.결제), 참석: c.참석.map(이름),
         찬조: c.찬조.map((s) => ({ 이름: s.이름.trim(), 금액: s.금액, 받은곳: 이름(s.받은곳) })) })),
       입금: Object.fromEntries(r.사람.filter((p) => p.입금).map((p) => [p.이름, p.입금])),
@@ -137,6 +138,68 @@
     };
   }
 
+  // 지난 모임 기록을 고칠 수 있는 자료로 되살린다. 그럴 내용이 모자라면 null.
+  // 앱에서 마감한 기록은 원본을, 가져온 기록은 장부 글을, 장부 글이 없던 때의 기록은 안내 글을 읽는다. 찾기(이름)는 회원 id를 준다.
+  function 되살리기(p, 찾기) {
+    const 걷은돈 = p.걷은돈 || {}, 모임없음 = !p.차수.length;
+    if (p.원본) {
+      const 조건 = p.원본.조건 || Object.entries(p.걷은돈 || (p.원본.월회비 ? { "상조·예비": p.원본.월회비 } : {})).map(([이름, 금액], k) => ({ id: `걷${k}`, 이름, 금액, 주기: 1, 첫달: 1 }));
+      const 걷기 = Object.fromEntries(조건.map((c) => [c.id, c.금액 > 0 && (!p.걷은돈 || Object.hasOwn(걷은돈, c.이름.trim() || "이름 없는 조건"))]));
+      return { ...structuredClone(p.원본), 조건: structuredClone(조건), 걷기, 모임없음 };
+    }
+    try {
+      const 있음 = new Set(p.사람.map((x) => x.이름)), d = p.장부 ? JSON.parse(p.장부) : 글읽기(p);
+      const id = (n) => { if (!있음.has(n)) throw 0; return 찾기(n); }, 곳 = (n) => (n === "통장" ? n : id(n));
+      if (!p.사람.length || !p.걷은돈 || d.차수.length !== p.차수.length) return null;
+      const 조건 = Object.entries(걷은돈).map(([이름, 금액], k) => ({ id: `걷${k}`, 이름, 금액, 주기: 1, 첫달: 1 }));
+      const 새 = { 모임일: p.날짜, ...(d.안내 ? { 안내: d.안내 } : {}), 조건, 걷기: Object.fromEntries(조건.map((c) => [c.id, true])), 모임없음,
+        회원: p.사람.map((x) => ({ id: id(x.이름), 이름: x.이름, 이전: 0 })),
+        차수: d.차수.map((c, k) => ({ 장소: c.장소 || "", 금액: c.금액, 결제: 곳(c.계산), 참석: c.참석.map(id),
+          찬조: (c.찬조 || []).map((s) => ({ 이름: s.이름, 금액: s.금액, 받은곳: 곳(s.받은곳) })), 영수증: [...p.차수[k].영수증] })),
+        입금: Object.fromEntries(Object.entries(d.입금).map(([n, v]) => [id(n), v])) };
+      if (모임없음) 새.차수 = [{ 장소: "", 금액: 0, 결제: "통장", 참석: [], 찬조: [], 영수증: [] }];
+      const r = 계산(새);
+      새.회원.forEach((m, k) => (m.이전 = p.사람[k].잔액 - r.사람[k].잔액)); // 그때 잔액이 나오려면 얼마가 넘어왔어야 하는지
+      const 같음 = p.차수.every((c, k) => c.금액 === r.차수[k].금액 && c.인원 === r.차수[k].참석.length && c.몫 === r.차수[k].몫);
+      return 같음 && !r.오류.length && 새.회원.every((m) => Number.isSafeInteger(m.이전)) ? 새 : null;
+    } catch { return null; }
+  }
+  // 정모.py 의 밴드글에서 한 곳이 계산한 모임이나 모임 없는 달을 읽는다
+  function 글읽기(p) {
+    const 줄 = p.글.split("\n"), 입금 = {}, 수 = (s) => Number(s.replace(/,/g, ""));
+    const 안내 = 줄[2] && !/^(■|모임 날짜)/.test(줄[2]) ? 줄[2] : "";
+    let 제목 = "";
+    for (const s of 줄) {
+      if (s.startsWith("■ ")) { 제목 = s; continue; }
+      const m = /^■ (입금|보유)/.test(제목) && s.match(/^(.+?) (?:각 )?([\d,]+)원(?: \((.*)\))?$/);
+      if (!m) continue;
+      const 낸 = 제목.startsWith("■ 입금 완료") ? m[2] : m[3]?.match(/입금 ([\d,]+)/)?.[1];
+      if (낸) m[1].split(", ").forEach((n) => (입금[n] = 수(낸)));
+    }
+    if (!p.차수.length) return { 안내, 차수: [], 입금 };
+    const 계산줄 = 줄.map((s) => s.match(/ ([\d,]+)원 \((.+) 계산\)$/)).filter(Boolean), 참석 = 줄.find((s) => s.startsWith("참석: "));
+    if (!줄.some((s) => s.startsWith("■ 모임 ")) || 계산줄.length !== 1 || !참석) return null;
+    return { 안내, 입금, 차수: [{ 장소: p.차수[0].장소, 금액: 수(계산줄[0][1]), 계산: 계산줄[0][2], 참석: 참석.slice(4).split(", ") }] };
+  }
+
+  /* 지난 모임 하나를 고친 뒤의 모든 기록과 지금 회원. 목록은 최근 것이 앞이고, 자리는 고친 모임의 차례다.
+     고친 모임의 잔액 차이를 그 뒤의 모임과 지금 회원의 넘어온 돈에 똑같이 더한다 */
+  function 고쳐잇기(목록, 자리, 옛원본, 새원본, 회원, 찾기) {
+    const 옛 = 계산(옛원본).사람, 차이 = {};
+    for (const p of 계산(새원본).사람) { const v = p.잔액 - 옛.find((x) => x.id === p.id).잔액; if (v) 차이[p.id] = v; }
+    const 더하기 = (m) => ({ ...m, 이전: m.이전 + (차이[m.id] || 0) });
+    const 적기 = (p, 원본) => ({ id: p.id, ...기록(원본, 계산(원본)), 원본 });
+    const 지난모임 = 목록.map((p, k) => {
+      if (k === 자리) return 적기(p, 새원본);
+      if (k > 자리 || !p.사람.some((x) => 차이[찾기(x.이름)]) && !p.원본?.회원.some((m) => 차이[m.id])) return p;
+      const 원본 = 되살리기(p, 찾기);
+      if (원본) return 적기(p, { ...원본, 회원: 원본.회원.map(더하기) });
+      const 앞글 = "(앞 모임을 고치기 전에 만든 글이라 금액이 다를 수 있습니다)\n";
+      return { ...p, 사람: p.사람.map((x) => ({ ...x, 잔액: x.잔액 + (차이[찾기(x.이름)] || 0) })), 글: p.글 && !p.글.startsWith(앞글) ? 앞글 + p.글 : p.글, 장부: undefined };
+    });
+    return { 차이, 지난모임, 회원: 회원.map(더하기) };
+  }
+
   // 정모.py --앱자료 가 만든 글이나 "이름 금액" 줄 목록을 읽는다. 틀리면 이유를 알린다.
   function 가져오기(글) {
     글 = 글.replace(/^\uFEFF/, "").trim();
@@ -148,11 +211,11 @@
       const 수 = Number.isSafeInteger, 글자 = (x) => typeof x === "string";
       if (!Array.isArray(d.회원) || !d.회원.every((m) => m && 글자(m.이름) && 수(m.이전))) throw new Error("앱자료 파일이 아닙니다. 장부.json이 아니라 앱자료.json을 골라 주세요.");
       회원 = d.회원.map((m) => ({ 이름: m.이름.trim(), 이전: m.이전 }));
-      const 맞음 = (p) => p && 글자(p.글) && /^\d{4}-\d\d-\d\d$/.test(p.날짜) && Array.isArray(p.차수) && Array.isArray(p.사람) &&
+      const 맞음 = (p) => p && 글자(p.글) && (p.장부 === undefined || 글자(p.장부)) && /^\d{4}-\d\d-\d\d$/.test(p.날짜) && Array.isArray(p.차수) && Array.isArray(p.사람) &&
         p.차수.every((c) => c && 글자(c.장소) && [c.금액, c.인원, c.몫, c.찬조합].every(수)) && p.사람.every((x) => x && 글자(x.이름) && 수(x.잔액)) && (p.걷은돈 === undefined || (p.걷은돈 && Object.values(p.걷은돈).every(수)));
       if (d.지난모임 !== undefined) {
         if (!Array.isArray(d.지난모임) || !d.지난모임.every(맞음)) throw new Error("지난 모임 기록을 읽을 수 없습니다.");
-        지난모임 = d.지난모임.map((p) => ({ 날짜: p.날짜, 글: p.글, 사람: p.사람, 걷은돈: p.걷은돈, 차수: p.차수.map((c) => ({ ...c, 영수증: [] })) }));
+        지난모임 = d.지난모임.map((p) => ({ 날짜: p.날짜, 글: p.글, 사람: p.사람, 걷은돈: p.걷은돈, 장부: p.장부, 차수: p.차수.map((c) => ({ ...c, 영수증: [] })) }));
       }
     } else {
       회원 = 글.split("\n").map((s) => s.trim()).filter(Boolean).map((s) => {
@@ -191,7 +254,7 @@
     return [...점수].map(([v, s]) => [v, s + (v === 큰 ? 6 : 0)]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1] || b[0] - a[0]).slice(0, 3).map(([v]) => v);
   }
 
-  const api = { 계산, 안내글, 장부용, 기록, 가져오기, 조건표, 걷는달, 시작됨, 금액찾기, 원 };
+  const api = { 계산, 안내글, 장부용, 기록, 되살리기, 고쳐잇기, 가져오기, 조건표, 걷는달, 시작됨, 금액찾기, 원 };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.총무 = api;
 })(globalThis);

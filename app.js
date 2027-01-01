@@ -1,6 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const { 계산, 안내글, 장부용, 기록, 가져오기, 조건표, 걷는달, 시작됨, 금액찾기, 원 } = 총무;
+const { 계산, 안내글, 장부용, 기록, 되살리기, 고쳐잇기, 가져오기, 조건표, 걷는달, 시작됨, 금액찾기, 원 } = 총무;
 const 저장이름 = "모임총무.v1";
 const 새id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -96,7 +96,7 @@ const 고르기 = (값) => [["통장", "회비 통장"], ...자료.회원.map((m
 
 const 모두 = (차수) => 차수.reduce((s, c) => s + c.금액, 0);
 const 날 = (s) => { const [, m, d] = (s || "").split("-").map(Number); return m ? `${m}월 ${d}일` : "날짜 없음"; };
-const 모든차수 = () => [...자료.차수, ...자료.지난모임.flatMap((p) => [...p.차수, ...(p.원본?.차수 || [])])];
+const 모든차수 = () => [...자료.차수, ...(자료.수정?.본.차수 || []), ...자료.지난모임.flatMap((p) => [...p.차수, ...(p.원본?.차수 || [])])];
 const 달 = (s) => Number((s || "").slice(5, 7));
 const 다음달 = (s) => { const [y, m] = s.split("-").map(Number); return `${y + Math.floor(m / 12)}-${String(m % 12 + 1).padStart(2, "0")}`; };
 // 홈의 "몇 월 모임 추가"가 가리키는 달(YYYY-MM)
@@ -110,10 +110,14 @@ const 첫날 = (월) => (오늘().startsWith(월) ? 오늘() : `${월}-01`);
 const 걷은글 = (걷은돈) => { const k = Object.keys(걷은돈 || {}); return k.length ? `${k.join("·")} ${원(k.reduce((s, n) => s + 걷은돈[n], 0))}` : ""; };
 const 화살 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
+// 지난 모임을 고치는 동안에는 모임 내역이 비어 있어도 걷는 돈만 있는 달로 계산한다
+const 볼자료 = () => (자료.수정 ? { ...자료, 모임없음: !시작됨(자료), 지난모임: 자료.지난모임.filter((_, k) => k !== 자료.수정.자리) } : 자료);
+const 쓸수 = () => !!자료.수정 || 시작됨(자료);
+
 /* 계산해서 바뀌는 곳만 다시 그린다. 입력 중인 칸은 건드리지 않는다 */
 function 다시계산() {
   저장();
-  결과 = 계산(자료);
+  결과 = 계산(볼자료());
   const 쓴돈 = 모두(결과.차수);
   if (["cost", "text"].includes(화면)) $("headline").textContent = `${날(자료.모임일)}, 모두 ${원(쓴돈)}`;
   $("sample").hidden = !자료.예시;
@@ -127,7 +131,7 @@ function 다시계산() {
     if (칸) 칸.innerHTML = `${c.찬조합 ? `${원(c.금액)} - 찬조 ${원(c.찬조합)}<br>` : ""}${원(c.나눌돈)} ÷ ${c.참석.length}명 = <strong>1인 ${원(c.몫)}</strong>`;
   });
   낼돈그리기();
-  $("notice").textContent = !시작됨(자료) ? "모임 내역을 넣으면 안내 글이 나옵니다. 앞 모임 글은 지난 모임에 있습니다." : 결과.오류.length ? "위에 적힌 내용을 고치면 안내 글이 나옵니다." : 안내글(자료, 결과);
+  $("notice").textContent = !쓸수() ? "아직 이번 모임 내역이 없습니다. 모임 내역에 비용과 참석을 넣으면 여기에 글이 나옵니다.\n\n앞 모임의 글은 홈의 지난 모임에 있습니다." : 결과.오류.length ? "위에 적힌 내용을 고치면 글이 나옵니다." : 안내글(볼자료(), 결과);
 }
 
 function 비용그리기() {
@@ -175,8 +179,8 @@ async function 사진채우기(칸, 차, 번호) {
 }
 
 function 걷기그리기() {
-  const 표 = 조건표(자료);
-  $("dues").innerHTML = `<div class="rhead"><h2>전원에게 걷는 돈</h2><a href="#rules">조건 설정</a></div>${표.length ? 표.map((c) => `<label class="check">
+  const 표 = 조건표(볼자료());
+  $("dues").innerHTML = `<div class="rhead"><h2>전원에게 걷는 돈</h2>${자료.수정 ? "" : '<a href="#rules">조건 설정</a>'}</div>${표.length ? 표.map((c) => `<label class="check">
     <input type="checkbox" value="${esc(c.id)}"${c.켬 ? " checked" : ""}><span>${esc(c.이름 || "이름 없는 조건")}${c.이미 ? "<small>이 달에 이미 걷었습니다</small>" : c.켬 ? "" : "<small>이번에는 걷지 않습니다</small>"}</span><span>${원(c.금액)}</span></label>`).join("") : '<p class="hint">걷는 조건이 없습니다.</p>'}`;
 }
 const 주기들 = { 1: "매월", 2: "2개월마다", 3: "3개월마다", 4: "4개월마다", 6: "6개월마다", 12: "1년에 한 번" };
@@ -234,7 +238,7 @@ function 홈그리기() {
     <ul class="card go">
       ${줄("cost", "모임 내역", [장수 ? `영수증 ${장수}장` : "", 찬조 ? `찬조 ${원(찬조)}` : ""].filter(Boolean).join(", ") || (시작 ? "영수증 없음" : "아직 넣지 않았습니다"), 시작 ? 결과.차수.filter((c) => c.금액 > 0).map((c) => `${c.번호}차 ${c.참석.length}명`).join("<br>") : "")}
       ${줄("pay", "보유금", 보유.length ? 사람들(보유) : "보유금이 있는 회원이 없습니다", 보유.length ? 더함(보유) : "")}
-      ${줄("text", "안내 글", "밴드나 단톡방에 올릴 글", "")}
+      ${줄("text", "밴드 글", "밴드나 단톡방에 올릴 글", "")}
       ${줄("members", "회원", "", `${자료.회원.length}명`)}
       ${줄("rules", "걷는 조건", 자료.조건.map((c) => `${esc(c.이름)} ${원(c.금액)}${c.주기 > 1 ? ` (${주기들[c.주기]})` : ""}`).join(", ") || "없음", "")}
       ${줄("history", "지난 모임", "", `${자료.지난모임.length}회`)}
@@ -257,14 +261,14 @@ function 지난상세(id) {
   const p = 자료.지난모임.find((x) => x.id === id);
   if (!p) return (location.hash = "history");
   $("headline").textContent = `${날(p.날짜)}, 모두 ${원(모두(p.차수))}`;
-  const 첫 = 자료.지난모임[0] === p, 고칠수 = p.원본 && 첫 && !시작됨(자료);
-  $("view-past").innerHTML = (p.사람.length ? `<div class="card"><div class="rhead"><h2>이 모임까지 낼 돈</h2>${고칠수 ? '<button type="button" class="line" data-past="reopen">수정</button>' : ""}</div><dl class="calc">${p.사람.map((x) => `<dt>${esc(x.이름)}</dt><dd class="${x.잔액 < 0 ? "owe" : x.잔액 ? "hold" : ""}">${x.잔액 < 0 ? `낼 돈 ${원(x.잔액)}` : x.잔액 ? `보유금 ${원(x.잔액)}` : "0원"}</dd>`).join("")}</dl></div>` : "")
+  const 고칠수 = 되살리기(p, 회원찾기());
+  $("view-past").innerHTML = (p.사람.length ? `<div class="card"><div class="rhead"><h2>이 모임까지 낼 돈</h2>${고칠수 ? '<button type="button" class="line" data-past="edit">수정</button>' : ""}</div><dl class="calc">${p.사람.map((x) => `<dt>${esc(x.이름)}</dt><dd class="${x.잔액 < 0 ? "owe" : x.잔액 ? "hold" : ""}">${x.잔액 < 0 ? `낼 돈 ${원(x.잔액)}` : x.잔액 ? `보유금 ${원(x.잔액)}` : "0원"}</dd>`).join("")}</dl></div>` : "")
     + (p.차수.map((c, k) => `<div class="card round"><div class="rhead"><h2>${k + 1}차${c.장소 ? ` ${esc(c.장소)}` : ""}</h2><b>${원(c.금액)}</b></div>
       <p class="share">${c.찬조합 ? `찬조 ${원(c.찬조합)}을 빼고 ` : ""}${c.인원}명이 나눔, <strong>1인 ${원(c.몫)}</strong></p><div class="shots" data-pshots="${k}"></div></div>`).join("") || '<p class="card">모임 없이 걷기만 한 달입니다.</p>')
     + (걷은글(p.걷은돈) ? `<p class="card">전원 1인 ${esc(걷은글(p.걷은돈))}</p>` : "") + `
-    ${p.글 ? `<div class="card"><h2>안내 글</h2><pre>${esc(p.글)}</pre></div><button type="button" class="line wide" data-past="copy">안내 글 복사</button>` : ""}
-    ${p.장부 ? '<button type="button" class="line wide" data-past="ledger">PC 장부용 복사</button>' : ""}
-    ${!p.원본 && p.사람.length ? '<p class="hint intro">가져온 기록이라 이 기기에서는 고치지 않습니다.</p>' : ""}
+    ${p.글 ? `<div class="card"><h2>밴드 글</h2><pre>${esc(p.글)}</pre></div><button type="button" class="main wide" data-past="share">밴드·카톡으로 보내기</button><button type="button" class="line wide" data-past="copy">글 복사</button>` : ""}
+    ${p.장부 ? '<button type="button" class="line wide" data-past="ledger">팀장에게 줄 장부 글 복사</button>' : ""}
+    ${!고칠수 && p.사람.length ? '<p class="hint intro">누가 계산하고 참석했는지 다 남아 있지 않은 기록이라 앱에서 고칠 수 없습니다.</p>' : ""}
     <button type="button" class="line wide red" data-past="delete">이 기록 지우기</button>`;
   p.차수.forEach((c, k) => 사진채우기(document.querySelector(`[data-pshots="${k}"]`), c, k + 1));
 }
@@ -272,10 +276,10 @@ function 지난상세(id) {
 function 낼돈그리기() {
   const 열림 = new Set([...document.querySelectorAll("#people details[open]")].map((d) => d.dataset.id));
   const 받을 = 결과.사람.reduce((s, p) => s + Math.max(0, -p.잔액), 0), 받은 = 결과.사람.reduce((s, p) => s + p.입금, 0);
-  const 앞 = 자료.지난모임[0], 시작 = 시작됨(자료);
+  const 앞 = 자료.지난모임[0], 시작 = 쓸수();
   $("recent").hidden = !시작 && !앞;
   if (시작) $("recent").innerHTML = `<div>${날(자료.모임일)} 모임<strong>${원(모두(자료.차수))}</strong></div><a class="line" href="#cost">수정</a>`;
-  else if (앞) $("recent").innerHTML = `<div>${앞.차수.length ? `${날(앞.날짜)} 모임` : `${달(앞.날짜)}월, 모임 없음`}<strong>${원(모두(앞.차수))}</strong></div>${앞.원본 ? '<button type="button" class="line" data-reopen>수정</button>' : `<a class="line" href="#past/${esc(앞.id)}">내역 보기</a>`}`;
+  else if (앞) $("recent").innerHTML = `<div>${앞.차수.length ? `${날(앞.날짜)} 모임` : `${달(앞.날짜)}월, 모임 없음`}<strong>${원(모두(앞.차수))}</strong></div>${되살리기(앞, 회원찾기()) ? '<button type="button" class="line" data-edit>수정</button>' : `<a class="line" href="#past/${esc(앞.id)}">내역 보기</a>`}`;
   $("totals").innerHTML = `<div>받을 돈<strong>${원(받을)}</strong></div><div>받은 돈<strong>${원(받은)}</strong></div>`;
   $("people").innerHTML = 결과.사람.map((p) => {
     const 꼴 = p.잔액 < 0 ? ["낼 돈", "owe"] : p.잔액 > 0 ? ["보유금", "hold"] : [p.입금 ? "입금 완료" : "낼 돈 없음", ""];
@@ -299,10 +303,15 @@ function 회원그리기() {
     <input data-k="이전" data-money aria-label="지난달에서 넘어온 금액" inputmode="numeric" autocomplete="off" placeholder="0" value="${쉼표(Math.abs(m.이전))}">
     <button type="button" class="text" data-do="delMember" aria-label="${esc(m.이름)} 지우기">지움</button></li>`).join("");
 }
-const 제목들 = { home: "옥총무", cost: "모임 내역", rules: "걷는 조건", pay: "낼 돈", text: "안내 글", members: "회원", history: "지난 모임", past: "지난 모임" };
+const 제목들 = { home: "옥총무", cost: "모임 내역", rules: "걷는 조건", pay: "낼 돈", text: "밴드 글", members: "회원", history: "지난 모임", past: "지난 모임" };
 function 화면열기() {
   const [v, id] = decodeURIComponent(location.hash.slice(1)).split("/");
   화면 = Object.hasOwn(제목들, v) ? v : "home";
+  // 고치는 동안에는 그 모임의 화면만 연다. 나가려면 저장이나 취소를 누른다
+  if (자료.수정 && !["cost", "pay", "text"].includes(화면)) { 화면 = "cost"; history.replaceState(null, "", "#cost"); }
+  document.body.classList.toggle("editing", !!자료.수정);
+  $("editBar").hidden = !자료.수정;
+  if (자료.수정) $("editName").textContent = `${날(자료.지난모임[자료.수정.자리].날짜)} ${자료.지난모임[자료.수정.자리].차수.length ? "모임" : "기록"} 수정 중`;
   for (const n in 제목들) $(`view-${n}`).hidden = n !== 화면;
   document.querySelectorAll(".tabs a").forEach((a) => {
     const 여기 = ["history", "past", "rules"].includes(화면) ? "home" : 화면;
@@ -313,7 +322,7 @@ function 화면열기() {
   $("hero").hidden = 화면 !== "home";
   document.body.classList.toggle("home", 화면 === "home");
   document.querySelector("meta[name=theme-color]").content = 화면 === "home" ? "#ffffff" : "#1a1f35";
-  $("back").hidden = 화면 === "home";
+  $("back").hidden = 화면 === "home" || !!자료.수정;
   $("back").href = 화면 === "past" ? "#history" : "#home";
   if (화면 === "cost") 비용그리기(); else 다시계산();
   if (화면 === "home") 홈그리기();
@@ -324,9 +333,15 @@ function 화면열기() {
   scrollTo(0, 0);
 }
 function 가기(v) { if (location.hash === `#${v}`) 화면열기(); else location.hash = v; }
-async function 복사(글, 확인 = true) {
-  if (확인 && !시작됨(자료)) return 알림("모임 내역을 먼저 넣어 주세요.");
-  if (확인 && 결과.오류.length) return 알림("위에 적힌 내용을 먼저 고쳐 주세요.");
+const 못씀 = () => (!쓸수() ? "모임 내역을 먼저 넣어 주세요." : 결과.오류.length ? "위에 적힌 내용을 먼저 고쳐 주세요." : "");
+// 휴대폰의 공유 창을 연다. 어디에 올릴지는 총무가 고른다. 공유 창이 없는 기기에서는 복사한다
+async function 보내기(글, 확인 = true) {
+  if (확인 && 못씀()) return 알림(못씀());
+  if (!navigator.share) return 복사(글, false);
+  try { await navigator.share({ text: 글 }); } catch (e) { if (e.name !== "AbortError") 복사(글, false); }
+}
+async function 복사(글, 확인 = true, 말 = "올릴 곳에") {
+  if (확인 && 못씀()) return 알림(못씀());
   try { await navigator.clipboard.writeText(글); }
   catch {
     const t = Object.assign(document.createElement("textarea"), { value: 글 });
@@ -334,8 +349,10 @@ async function 복사(글, 확인 = true) {
     const 됨 = document.execCommand("copy"); t.remove();
     if (!됨) return 알림("복사하지 못했습니다. 글을 길게 눌러 복사해 주세요.");
   }
-  알림("복사했습니다.");
+  알림(`복사했습니다. ${말} 붙여넣으세요.`);
 }
+// 고치는 중에 지운 사진은 취소하면 되살아나야 하므로, 아무 데도 안 쓰일 때만 버린다
+const 안쓰는사진버리기 = (ids) => { const 씀 = new Set(모든차수().flatMap((c) => c.영수증)); return 사진버리기(ids.filter((id) => !씀.has(id))); };
 async function 통째로(새것, 글) {
   const 전 = 모든차수().flatMap((c) => c.영수증);
   자료 = 새것;
@@ -466,25 +483,50 @@ $("noMeeting").onclick = () => {
   마감(마지막, 다음달(자료.모임일), `${월}월을 모임 없이 넘겼습니다.`);
   가기("home");
 };
-function 다시열기() {
-  const p = 자료.지난모임[0];
-  if (!p?.원본 || 시작됨(자료)) return 알림("새 모임을 이미 시작해서 앞 모임은 고칠 수 없습니다.");
-  if (!confirm(`${날(p.날짜)} 모임을 다시 열어 고칠까요?\n그 뒤에 받은 돈은 함께 옮기고, 회원 화면에서 고친 금액은 그때로 돌아갑니다. 걷는 조건은 지금 설정대로 계산합니다.`)) return;
-  const { 모임없음, ...원본 } = 옮기기(structuredClone(p.원본)), 입금 = { ...원본.입금 };
-  for (const [id, v] of Object.entries(자료.입금)) 입금[id] = (입금[id] || 0) + v;
-  const 새회원 = 자료.회원.filter((m) => !원본.회원.some((x) => x.id === m.id));
-  통째로({ ...원본, 예시: 자료.예시, 조건: 자료.조건, 입금, 회원: [...원본.회원, ...새회원], 지난모임: 자료.지난모임.slice(1) }, "앞 모임을 다시 열었습니다.");
+// 기록에 적힌 이름의 회원 id. 이름을 바꾼 회원도 찾게 앱에서 마감한 기록까지 본다. 명단에서 지운 회원은 이름으로 만든 id를 쓴다
+function 회원찾기() {
+  const 표 = new Map();
+  for (const 명단 of [자료.수정?.본.회원 || 자료.회원, ...자료.지난모임.map((p) => p.원본?.회원 || [])]) for (const m of 명단) if (!표.has(m.이름.trim())) 표.set(m.이름.trim(), m.id);
+  return (이름) => 표.get(이름) || `이름:${이름}`;
+}
+/* 지난 모임 수정. 이번 모임(본)을 잠시 치워 두고 그 모임을 모임 내역, 낼 돈 화면에서 고친다 */
+function 수정열기(p) {
+  const 원본 = 되살리기(p, 회원찾기());
+  if (!원본 || 자료.수정) return;
+  const { 지난모임, 예시, ...본 } = 자료;
+  통째로({ ...structuredClone(원본), 예시, 지난모임, 수정: { 본, 원본, 자리: 지난모임.indexOf(p) } }, "고친 뒤 위의 저장을 눌러 주세요.");
   가기("cost");
 }
-$("recent").onclick = (e) => { if (e.target.hasAttribute("data-reopen")) 다시열기(); };
+function 수정끝(새것, 글) {
+  const id = 자료.지난모임[자료.수정.자리].id;
+  history.replaceState(null, "", `#past/${id}`);
+  통째로(새것, 글);
+}
+$("editCancel").onclick = () => {
+  if (confirm("고친 내용을 버리고 나갈까요?")) 수정끝({ ...자료.수정.본, 예시: 자료.예시, 지난모임: 자료.지난모임 }, "고치지 않았습니다.");
+};
+$("editSave").onclick = () => {
+  const { 본, 원본, 자리 } = 자료.수정, 뒤 = 자료.지난모임[자리 - 1], 앞 = 자료.지난모임[자리 + 1];
+  if (결과.오류.length) return 알림(결과.오류[0]);
+  if (!자료.모임일) return 알림("모임 날짜를 넣어 주세요.");
+  if (뒤 && 자료.모임일 > 뒤.날짜 || 앞 && 자료.모임일 < 앞.날짜) return 알림(`날짜는 ${[앞 && `${날(앞.날짜)}부터`, 뒤 && `${날(뒤.날짜)}까지`].filter(Boolean).join(" ")} 고를 수 있습니다.`);
+  const { 수정, 지난모임, 예시, ...새원본 } = 볼자료();
+  새원본.걷기 = Object.fromEntries(조건표(볼자료()).map((c) => [c.id, c.켬]));
+  const r = 고쳐잇기(자료.지난모임, 자리, 원본, 새원본, 본.회원, 회원찾기());
+  const 줄 = 결과.사람.filter((p) => r.차이[p.id]).map((p) => `${p.이름} ${원(r.차이[p.id])} ${r.차이[p.id] < 0 ? "더 냄" : "덜 냄"}${본.회원.some((m) => m.id === p.id) ? "" : " (지금 명단에 없음)"}`);
+  if (!confirm(줄.length ? `이렇게 고칠까요?\n${줄.join("\n")}\n\n${자리 ? "그 뒤 모임의 잔액과 밴드 글, " : ""}지금 낼 돈에도 반영됩니다.` : "이렇게 고칠까요?\n회원 잔액은 바뀌지 않습니다.")) return;
+  수정끝({ ...본, 예시, 회원: r.회원, 지난모임: r.지난모임 }, "고쳤습니다.");
+};
+$("recent").onclick = (e) => { if (e.target.hasAttribute("data-edit")) 수정열기(자료.지난모임[0]); };
 $("view-past").onclick = (e) => {
   const 일 = e.target.dataset.past, p = 자료.지난모임.find((x) => x.id === decodeURIComponent(location.hash).split("/")[1]);
   if (!일 || !p) return;
   const 나머지 = 자료.지난모임.filter((x) => x !== p);
   if (일 === "copy") 복사(p.글, false);
   if (일 === "delete" && confirm(`${날(p.날짜)} 기록과 영수증을 지울까요? 되돌릴 수 없습니다.\n회원 잔액은 그대로입니다.`)) { 통째로({ ...자료, 지난모임: 나머지 }, "기록을 지웠습니다."); }
-  if (일 === "ledger") 복사(p.장부, false);
-  if (일 === "reopen") 다시열기();
+  if (일 === "share") 보내기(p.글, false);
+  if (일 === "ledger") 복사(p.장부, false, "팀장과의 대화에");
+  if (일 === "edit") 수정열기(p);
 };
 $("date").onchange = (e) => {
   if (e.target.value.slice(0, 7) !== 자료.모임일.slice(0, 7)) 자료.걷기 = {};
@@ -552,7 +594,7 @@ $("rounds").addEventListener("click", async (e) => {
   } else if (단추.dataset.do === "delRound" && confirm(`${i + 1}차의 비용, 참석, 찬조, 영수증을 지울까요?`)) {
     자료.차수.splice(i, 1);
     비용그리기();
-    사진버리기(c.영수증).catch(() => 알림("영수증 사진을 지우지 못했습니다."));
+    안쓰는사진버리기(c.영수증).catch(() => 알림("영수증 사진을 지우지 못했습니다."));
   }
 });
 $("addRound").onclick = () => {
@@ -583,8 +625,9 @@ $("people").onclick = (e) => {
   document.querySelector(`[data-got="${id}"]`)?.focus();
 };
 $("people").onchange = (e) => { if (e.target.dataset.paid) { 자료.입금[e.target.dataset.paid] = 숫자(e.target.value); 다시계산(); } };
-$("copyNotice").onclick = () => 복사(안내글(자료, 결과));
-$("copyLedger").onclick = () => 복사(장부용(자료, 결과));
+$("shareNotice").onclick = () => 보내기(안내글(볼자료(), 결과));
+$("copyNotice").onclick = () => 복사(안내글(볼자료(), 결과));
+$("copyLedger").onclick = () => 복사(장부용(볼자료(), 결과), true, "팀장과의 대화에");
 
 $("memberForm").onsubmit = (e) => {
   e.preventDefault();
@@ -637,10 +680,10 @@ $("photoRead").onclick = async () => {
 $("photoDelete").onclick = async () => {
   if (!confirm("이 영수증 사진을 지울까요?")) return;
   const id = 볼사진;
-  모든차수().forEach((c) => (c.영수증 = c.영수증.filter((x) => x !== id)));
+  (자료.수정 ? 자료.차수 : 모든차수()).forEach((c) => (c.영수증 = c.영수증.filter((x) => x !== id)));
   저장(); $("photo").close();
   document.querySelector(`[data-shot="${id}"]`)?.remove();
-  try { await 사진버리기([id]); } catch { 알림("사진을 지우지 못했습니다."); }
+  try { await 안쓰는사진버리기([id]); } catch { 알림("사진을 지우지 못했습니다."); }
 };
 
 화면열기();
