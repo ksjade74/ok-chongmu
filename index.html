@@ -28,10 +28,10 @@
 <main>
   <section id="view-home"></section>
   <section id="view-cost" hidden>
-    <div class="card two">
+    <div class="card">
       <label>모임 날짜<input type="date" id="date"></label>
-      <label>상조·예비 (1인)<input id="fee" inputmode="numeric" autocomplete="off"></label>
     </div>
+    <div class="card" id="dues"></div>
     <div id="rounds"></div>
     <button type="button" class="line wide" id="addRound"></button>
     <div class="card">
@@ -39,8 +39,11 @@
       <p class="hint" id="noMembers" hidden>회원이 없습니다. <a href="#members">회원부터 추가해 주세요.</a></p>
       <div class="scroll"><table id="attend"></table></div>
     </div>
+    <a class="main wide center" href="#pay">낼 돈 보기</a>
+    <button type="button" class="line wide" id="noMeeting">이번 달은 모임 없이 넘어가기</button>
   </section>
   <section id="view-pay" hidden>
+    <div class="card recent" id="recent"></div>
     <div class="totals" id="totals"></div>
     <ul class="card people" id="people"></ul>
   </section>
@@ -74,17 +77,24 @@
     </div>
     <button type="button" class="line wide red" id="wipe">모두 지우고 새로 시작</button>
   </section>
+  <section id="view-rules" hidden>
+    <p class="hint intro">모임에 온 사람과 안 온 사람 모두에게 걷는 돈입니다. 정한 달이 되면 낼 돈에 저절로 들어갑니다.</p>
+    <div id="ruleList"></div>
+    <button type="button" class="line wide" id="addRule">조건 추가</button>
+    <div class="card"><h2>앞으로 걷을 돈 (1인)</h2><dl class="calc" id="ruleNext"></dl></div>
+  </section>
   <section id="view-history" hidden></section>
   <section id="view-past" hidden></section>
 </main>
 
 <nav class="tabs" aria-label="화면">
-  <a href="#home">홈</a><a href="#cost">비용</a><a href="#pay">낼 돈</a><a href="#text">안내 글</a><a href="#members">회원</a>
+  <a href="#home">홈</a><a href="#cost">모임 내역</a><a href="#pay">낼 돈</a><a href="#text">안내 글</a><a href="#members">회원</a>
 </nav>
 <div id="toast" class="toast" role="status"></div>
 
 <dialog id="photo" class="photo" aria-label="영수증 사진">
   <img id="photoImg" alt="영수증 사진 크게 보기">
+  <button type="button" class="main wide" id="photoRead">금액 읽기</button>
   <div class="row"><button type="button" class="line red" id="photoDelete">사진 지우기</button><button type="button" class="line" id="photoClose">닫기</button></div>
 </dialog>
 <script src="calc.js"></script>
