@@ -264,7 +264,7 @@ function 지난상세(id) {
     + (걷은글(p.걷은돈) ? `<p class="card">전원 1인 ${esc(걷은글(p.걷은돈))}</p>` : "") + `
     ${p.글 ? `<div class="card"><h2>안내 글</h2><pre>${esc(p.글)}</pre></div><button type="button" class="line wide" data-past="copy">안내 글 복사</button>` : ""}
     ${p.장부 ? '<button type="button" class="line wide" data-past="ledger">PC 장부용 복사</button>' : ""}
-    ${!p.원본 && p.사람.length ? '<p class="hint intro">PC 장부에서 가져온 기록이라 앱에서는 고치지 않습니다.</p>' : ""}
+    ${!p.원본 && p.사람.length ? '<p class="hint intro">가져온 기록이라 이 기기에서는 고치지 않습니다.</p>' : ""}
     <button type="button" class="line wide red" data-past="delete">이 기록 지우기</button>`;
   p.차수.forEach((c, k) => 사진채우기(document.querySelector(`[data-pshots="${k}"]`), c, k + 1));
 }

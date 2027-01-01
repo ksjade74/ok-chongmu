@@ -64,6 +64,11 @@
       <ul id="memberList"></ul>
     </div>
     <div class="card">
+      <h2>다른 기기로 옮기기</h2>
+      <p class="hint">보내는 기기에서 QR을 띄우고, 받는 기기 카메라로 비춥니다. 인터넷을 거치지 않습니다. 영수증 사진은 옮겨지지 않습니다.</p>
+      <div class="buttons"><button type="button" class="line" id="qrSend">QR 보내기</button><button type="button" class="line" id="qrGet">QR 받기</button></div>
+    </div>
+    <div class="card">
       <h2>있는 명단 가져오기</h2>
       <p class="hint">PC 장부에서 만든 앱자료 파일을 고르면 회원, 보유금, 지난 모임 금액이 함께 들어옵니다.</p>
       <div class="buttons"><label class="line">앱자료 파일 고르기<input type="file" id="importFile" accept=".json,.txt,application/json,text/plain"></label></div>
@@ -92,6 +97,18 @@
 </nav>
 <div id="toast" class="toast" role="status"></div>
 
+<dialog id="qrShow" class="photo qr" aria-label="QR 보내기">
+  <p>받는 기기의 옥총무에서 <b>회원, QR 받기</b>를 누르고 비춰 주세요.</p>
+  <canvas id="qrCanvas" role="img" aria-label="옮길 자료 QR"></canvas>
+  <p class="hint" id="qrPage"></p>
+  <p class="hint">회원 이름과 금액이 들어 있으니 이 화면을 찍어 보내지 마세요.</p>
+  <button type="button" class="line wide" id="qrShowClose">닫기</button>
+</dialog>
+<dialog id="qrScan" class="photo qr" aria-label="QR 받기">
+  <video id="qrVideo" playsinline muted></video>
+  <p id="qrState" role="status"></p>
+  <button type="button" class="line wide" id="qrScanClose">닫기</button>
+</dialog>
 <dialog id="photo" class="photo" aria-label="영수증 사진">
   <img id="photoImg" alt="영수증 사진 크게 보기">
   <button type="button" class="main wide" id="photoRead">금액 읽기</button>
@@ -99,5 +116,6 @@
 </dialog>
 <script src="calc.js"></script>
 <script src="app.js"></script>
+<script src="qr.js"></script>
 </body>
 </html>
