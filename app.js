@@ -236,8 +236,8 @@ function 진행(월, 시작, 안낸) {
   const 단계 = [["비용 입력", !시작 || (썼음 && !결과.오류.length), 썼음 ? "확인하기" : "할 차례", 시작 ? "cost" : `past/${자료.지난모임[0].id}`],
     ["밴드 글", !시작 || 자료.글보냄 === 글열쇠(), "할 차례", 시작 ? "text" : `past/${자료.지난모임[0].id}`], ["입금 확인", !안낸.length, `${모두}명 중 ${모두 - 안낸.length}명 끝`, "pay"]];
   const 차례 = 단계.findIndex(([, 끝]) => !끝);
-  return `<section class="steps"><h2>${월}월 정산 ${차례 < 0 ? "완료" : "진행"}</h2><ol>${단계.map(([이름, 끝, 말, 갈곳], k) =>
-    `<li class="${끝 ? "done" : k === 차례 ? "now" : "wait"}"><a href="#${esc(갈곳)}"><span class="node">${끝 ? 체크 : k + 1}</span><b>${이름}</b><small>${끝 ? "끝" : 말}</small></a></li>`).join("")}</ol></section>`;
+  return `<ol class="steps" aria-label="${월}월 정산 ${차례 < 0 ? "완료" : "진행"}">${단계.map(([이름, 끝, 말, 갈곳], k) =>
+    `<li class="${끝 ? "done" : k === 차례 ? "now" : "wait"}"><a href="#${esc(갈곳)}"><span class="node">${끝 ? 체크 : k + 1}</span><b>${이름}</b><small>${끝 ? "끝" : 말}</small></a></li>`).join("")}</ol>`;
 }
 function 홈그리기() {
   const g = 지금모임(), 시작 = 시작됨(자료), 앞 = 자료.지난모임[0], 안낸 = 결과.사람.filter((p) => p.잔액 < 0);
@@ -248,15 +248,24 @@ function 홈그리기() {
   const 첫걸음 = `<p class="first">${자료.회원.length ? "비용과 참석을 넣으면 각자 낼 돈이 나옵니다." : "함께하는 회원부터 추가해 주세요."}</p>
     <a class="white" href="#${자료.회원.length ? "cost" : "members"}">${자료.회원.length ? "첫 모임 비용 넣기" : "회원 추가하기"}</a><a class="white line2" href="#rules">매달 걷는 돈 정하기</a>`;
   $("view-home").innerHTML = `<div class="mainzone">
-    ${g.공지 ? `<div class="notice"><p>${그림("M4 10v4h3l8 4V6l-8 4zM18 9.500c1 1.400 1 3.600 0 5")}<span>${esc(g.공지)}</span></p><button type="button" data-sheet="공지" aria-label="공지 고치기">고치기</button></div>` : `<button type="button" class="notice none" data-sheet="공지">${그림("M12 5v14M5 12h14")}공지 넣기</button>`}
-    <section class="hero"><div class="heroname"><h2>${모임그림(g)}<span>${esc(g.이름)}</span>${g.id === 통장.메인 && 통장.모임.length > 1 ? '<em class="maintag">메인</em>' : ""}</h2><a href="#members">회원 ${자료.회원.length}명</a></div>
-      ${볼 ? `<p class="when">${볼.차수.length || 시작 ? `${날(볼.날짜)} 모임 비용` : `${달(볼.날짜)}월, 모임 없음`}</p><strong class="sum">${모두(볼.차수).toLocaleString("ko-KR")}<small>원</small></strong><div class="lines">${줄들}</div>${받을}` : 첫걸음 + (안낸.length ? 받을 : "")}</section>
-    ${볼 ? 진행(달(볼.날짜), 시작, 안낸) : ""}
+    ${g.공지 ? `<div class="notice"><p>${그림("M4 10v4h3l8 4V6l-8 4zM18 9.500c1 1.400 1 3.600 0 5")}<span class="flow"><span>${esc(g.공지)}</span></span></p><button type="button" data-sheet="공지" aria-label="공지 고치기">고치기</button></div>` : `<button type="button" class="notice none" data-sheet="공지">${그림("M12 5v14M5 12h14")}공지 넣기</button>`}
+    <section class="hero"><div class="heroname"><p class="when">${!볼 ? "첫 모임" : 볼.차수.length || 시작 ? `${날(볼.날짜)} 모임 비용` : `${달(볼.날짜)}월, 모임 없음`}</p><a href="#members">회원 ${자료.회원.length}명</a></div>
+      ${볼 ? `<strong class="sum">${모두(볼.차수).toLocaleString("ko-KR")}<small>원</small></strong><div class="lines">${줄들}</div>` : 첫걸음 + (안낸.length ? 받을 : "")}</section>
+    ${볼 ? `<section class="status">${받을}${진행(달(볼.날짜), 시작, 안낸)}</section>` : ""}
     ${지난.length ? `<section class="pasts"><div class="heroname"><h2>지난 모임</h2><a href="#history">모두 보기</a></div><div class="pastrow">${지난.slice(0, 3).map((p) => `<a href="#past/${esc(p.id)}"><span>${p.차수.length ? 날(p.날짜) : `${달(p.날짜)}월, 모임 없음`}</span><b>${원(모두(p.차수))}</b></a>`).join("")}</div></section>` : ""}
   </div>
   <section class="others"><h2>${통장.모임.length > 1 ? "다른 모임" : "모임 추가"}</h2>${통장.모임.length > 1 ? `<ul>${통장.모임.filter((x) => x !== g).map((x) => { const r = 모임요약(x); return `<li><button type="button" data-group="${esc(x.id)}"><span class="mark" style="background:${색들[x.색][1]}">${모임그림(x)}</span>
       <span><b>${esc(x.이름)}${x.id === 통장.메인 ? '<span class="role">메인</span>' : ""}</b><small>회원 ${떼자료(x.자료).회원.length}명</small></span><span class="val ${r.명 ? "owe" : ""}">${r.명 ? 원(r.돈) : "받을 돈 없음"}</span>${화살}</button></li>`; }).join("")}</ul>` : ""}
     <a class="newgroup" href="#new">${그림("M12 5v14M5 12h14")}새 모임 만들기</a></section>`;
+  공지흐름();
+}
+// 공지는 한 줄로 오른쪽에서 왼쪽으로 흐른다. 글이 길어도 빠르기는 같고, 처음에는 글이 보이는 자리에서 시작한다
+function 공지흐름() {
+  const 칸 = document.querySelector(".flow");
+  if (!칸) return;
+  const 글 = 칸.firstElementChild, 초 = (칸.clientWidth + 글.offsetWidth) / 45;
+  글.style.animationDuration = `${초}s`;
+  글.style.animationDelay = `${-칸.clientWidth / 45}s`;
 }
 function 모임열기(id) { 통장.지금 = id; 자료 = 지금모임().자료; 가기("home"); }
 
@@ -338,7 +347,8 @@ function 화면열기() {
   document.querySelectorAll(".tabs a").forEach((a) => {
     a.hash === `#${화면}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
-  $("title").textContent = 제목들[화면];
+  if (화면 === "home") $("title").innerHTML = `${모임그림(지금모임())}<span>${esc(지금모임().이름)}</span>${통장.지금 === 통장.메인 && 통장.모임.length > 1 ? '<em class="maintag">메인</em>' : ""}`;
+  else $("title").textContent = 제목들[화면];
   $("headline").textContent = ["home", "new", "backup", "help"].includes(화면) ? "" : 지금모임().이름;
   색입히기();
   document.body.classList.toggle("home", 화면 === "home");
@@ -459,7 +469,32 @@ function 마감(마지막, 월, 글) {
   통째로({ ...빈자료(), 예시, 모임일: 첫날(월), 조건: 자료.조건, 회원: r.사람.map((p) => ({ id: p.id, 이름: p.이름, 이전: p.잔액, 직책: 직책.get(p.id) })),
     지난모임: [{ id: 새id(), ...기록(마지막, r), 원본 }, ...지난모임] }, 글);
 }
-$("view-home").onclick = (e) => { const id = e.target.closest("[data-group]")?.dataset.group; if (id) 모임열기(id); };
+/* 지난 모임 카드. 손가락은 브라우저가 밀어 주고, PC에서는 마우스로 끌어서 넘긴다 */
+let 끌기 = null;
+$("view-home").addEventListener("pointerdown", (e) => {
+  const 칸 = e.target.closest(".pastrow");
+  if (칸 && e.pointerType === "mouse" && e.button === 0) 끌기 = { 칸, x: e.clientX, left: 칸.scrollLeft, 옮김: false };
+});
+window.addEventListener("pointermove", (e) => {
+  if (!끌기 || (!끌기.옮김 && Math.abs(e.clientX - 끌기.x) < 6)) return;
+  끌기.옮김 = true;
+  끌기.칸.classList.add("drag");
+  끌기.칸.scrollLeft = 끌기.left - (e.clientX - 끌기.x);
+});
+window.addEventListener("pointerup", () => {
+  if (끌기?.옮김) {
+    끌기.칸.classList.remove("drag");
+    const 막기 = (c) => { c.stopPropagation(); c.preventDefault(); }; // 끌고 난 뒤의 클릭은 상세로 넘어가지 않게 한다
+    window.addEventListener("click", 막기, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener("click", 막기, { capture: true }), 100);
+  }
+  끌기 = null;
+});
+$("view-home").addEventListener("dragstart", (e) => e.preventDefault());
+window.addEventListener("resize", 공지흐름);
+$("view-home").onclick = (e) => {
+  e.target.closest(".notice p")?.classList.toggle("stop"); // 흐르는 공지를 누르면 멈추고 다시 누르면 흐른다
+  const id = e.target.closest("[data-group]")?.dataset.group; if (id) 모임열기(id); };
 $("toMain").onclick = () => 모임열기(통장.메인);
 $("addMeeting").onclick = () => {
   if (!자료.회원.length) { 가기("members"); return 알림("회원부터 추가해 주세요."); }
