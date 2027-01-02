@@ -22,6 +22,7 @@
 </header>
 <p id="sample" class="sample" hidden>지어낸 예시입니다. 둘러보신 뒤 <a href="#new">내 모임 만들기</a>를 눌러 주세요.</p>
 <div id="editBar" class="editbar" hidden><b id="editName"></b><button type="button" class="line" id="editCancel">취소</button><button type="button" class="main" id="editSave">저장</button></div>
+<a id="shareNudge" class="nudge" href="#share" hidden><span>회원 화면에 아직 안 올린 내용이 있습니다.</span><b>올리러 가기</b></a>
 <div id="problems" class="problems" aria-live="polite"></div>
 
 <main>
@@ -64,7 +65,7 @@
     <form class="card" id="memberForm">
       <label>새 회원 이름<input id="newName" autocomplete="off" enterkeyhint="done" maxlength="20"></label>
       <fieldset class="roles"><legend>직책</legend>
-        <label><input type="radio" name="role" value="회원" checked><span>회원</span></label><label><input type="radio" name="role" value="총무"><span>총무</span></label><label><input type="radio" name="role" value="회장"><span>회장</span></label>
+        <label><input type="radio" name="role" value="회원" checked><span>회원</span></label><label><input type="radio" name="role" value="회장"><span>회장</span></label>
       </fieldset>
       <button class="main wide">추가</button>
       <p id="memberError" class="error" aria-live="polite"></p>
@@ -76,6 +77,8 @@
     </div>
   </section>
   <section id="view-settings" hidden></section>
+  <section id="view-handover" hidden></section>
+  <section id="view-share" hidden></section>
   <section id="view-theme" hidden></section>
   <section id="view-new" hidden></section>
   <section id="view-move" hidden>
@@ -144,8 +147,26 @@
     <button type="button" class="text wide red" id="sheetDelete">지우기</button>
   </form>
 </dialog>
+<dialog id="who" class="sheet" aria-labelledby="whoTitle">
+  <h2 id="whoTitle">이 모임의 총무는 누구인가요?</h2>
+  <p>총무는 한 사람입니다. 나중에 바꿀 수 있습니다.</p>
+  <ul class="names" id="whoList"></ul>
+</dialog>
+<dialog id="codeShow" class="sheet" aria-labelledby="codeTitle">
+  <h2 id="codeTitle">이제 총무입니다</h2>
+  <p>이 번호를 이전 총무 휴대폰에 적어 주세요. 그래야 넘기기가 끝납니다.</p>
+  <p class="code" id="codeText"></p>
+  <p class="hint">번호는 오늘 하루 설정의 총무 넘기기에서 다시 볼 수 있습니다.</p>
+  <button type="button" class="main wide" id="codeClose">확인</button>
+</dialog>
+<dialog id="relink" class="sheet" aria-labelledby="relinkTitle">
+  <h2 id="relinkTitle">링크를 새로 만들까요?</h2>
+  <p>예전 링크는 바로 안 열립니다. 만든 뒤에 새 링크를 회원에게 다시 보내 주세요.</p>
+  <p class="hint">이미 본 내용이나 찍어 둔 화면까지 지울 수는 없습니다.</p>
+  <button type="button" class="main wide" id="relinkYes">새로 만들기</button><button type="button" class="line wide" id="relinkNo">그대로 두기</button>
+</dialog>
 <dialog id="qrShow" class="photo qr" aria-label="QR 보내기">
-  <p>받는 기기의 옥총무에서 <b>설정, 다른 기기로 옮기기, QR 받기</b>를 누르고 비춰 주세요.</p>
+  <p id="qrHow">받는 기기의 옥총무에서 <b>설정, 다른 기기로 옮기기, QR 받기</b>를 누르고 비춰 주세요.</p>
   <canvas id="qrCanvas" role="img" aria-label="옮길 자료 QR"></canvas>
   <p class="hint" id="qrPage"></p>
   <p class="hint">회원 이름과 금액이 들어 있으니 이 화면을 찍어 보내지 마세요.</p>
@@ -161,9 +182,13 @@
   <button type="button" class="main wide" id="photoRead">금액 읽기</button>
   <div class="row"><button type="button" class="line red" id="photoDelete">사진 지우기</button><button type="button" class="line" id="photoClose">닫기</button></div>
 </dialog>
+<script src="config.js"></script>
 <script src="calc.js"></script>
 <script src="moim.js"></script>
 <script src="app.js"></script>
+<script src="box.js"></script>
+<script src="share.js"></script>
+<script src="handover.js"></script>
 <script src="settings.js"></script>
 <script src="qr.js"></script>
 </body>

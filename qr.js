@@ -6,13 +6,15 @@ const QR옮김 = (() => {
   const 장크기 = 450, 지난개수 = 12;
 
   /* 자료 → 짧은 배열. 사람은 명단 순번으로 적고 -1은 회비 통장 */
-  function 꾸리기(자료, 모임) {
+  // 넘김이 있으면 총무를 넘기는 QR이다. 예전 앱이 보통 옮기기로 잘못 받지 않게 판을 3으로 적는다
+  function 꾸리기(자료, 모임, 넘김) {
     const 번 = (id) => 자료.회원.findIndex((m) => m.id === id);
-    return [2, 자료.모임일, 자료.회원.map((m) => [m.이름, m.이전, 자료.입금[m.id] || 0, m.직책 || "회원"]),
+    return [넘김 ? 3 : 2, 자료.모임일, 자료.회원.map((m) => [m.이름, m.이전, 자료.입금[m.id] || 0, m.직책 || "회원"]),
       자료.조건.map((c) => [c.이름, c.금액, c.주기, c.첫달, 자료.걷기[c.id] === undefined ? -1 : Number(자료.걷기[c.id])]),
       자료.차수.map((c) => [c.장소, c.금액, 번(c.결제), c.참석.map(번).filter((k) => k >= 0), c.찬조.map((s) => [s.이름, s.금액, 번(s.받은곳)])]),
       자료.지난모임.slice(0, 지난개수).map((p) => [p.날짜, p.차수.map((c) => [c.장소, c.금액, c.인원, c.몫, c.찬조합]), p.사람.map((x) => [x.이름, x.잔액]), p.걷은돈 ? Object.entries(p.걷은돈) : 0, p.글, p.장부 || ""]),
-      [모임.id, 모임.이름, 모임.색, 모임.아이콘, 모임.공지, 모임.계좌 ? [모임.계좌.은행, 모임.계좌.번호, 모임.계좌.예금주] : 0]];
+      [모임.id, 모임.이름, 모임.색, 모임.아이콘, 모임.공지, 모임.계좌 ? [모임.계좌.은행, 모임.계좌.번호, 모임.계좌.예금주] : 0],
+      [번(모임.총무), ...(넘김 ? [넘김.비밀, 넘김.공유 ? [넘김.공유.문서, 넘김.공유.열쇠, Number(넘김.공유.계좌보임)] : 0] : [])]];
   }
   /* 짧은 배열 → 모임. 예전 판(1)에는 모임 이름과 직책이 없다. 모르는 모양이면 받지 않는다 */
   function 풀기(a, 새id) {
@@ -20,7 +22,7 @@ const QR옮김 = (() => {
     const 봄 = (맞음) => 맞음 || 틀림();
     const 글 = (x) => (봄(typeof x === "string"), x), 수 = (x) => (봄(Number.isSafeInteger(x)), x), 양수 = (x) => (봄(수(x) >= 0), x);
     const 줄 = (x, f) => (봄(Array.isArray(x)), x.map((y) => f(y))), 날 = (x) => (봄(/^\d{4}-\d\d-\d\d$/.test(글(x))), x);
-    봄(Array.isArray(a) && (a[0] === 1 || a[0] === 2));
+    봄(Array.isArray(a) && [1, 2, 3].includes(a[0]));
     const 회원 = 줄(a[2], ([이름, 이전, , 직책 = "회원"]) => (봄(함.직책들.includes(직책)), { id: 새id(), 이름: 글(이름), 이전: 수(이전), 직책 })), 곳 = (k) => (봄(Number.isInteger(k) && k >= -1 && k < 회원.length), k < 0 ? "통장" : 회원[k].id);
     const 걷기 = {}, 입금 = {};
     a[2].forEach((m, k) => { if (양수(m[2])) 입금[회원[k].id] = m[2]; });
@@ -41,12 +43,17 @@ const QR옮김 = (() => {
     if (a[0] === 1) return 함.빈모임(새id(), "받은 모임", 새자료);
     const [id, 이름, 색, 아이콘, 공지, 계] = a[6];
     봄(글(id) && 글(이름).trim() && Number.isInteger(색) && 함.색들[색] && Object.hasOwn(함.아이콘들, 아이콘));
-    return 함.빈모임(id, 이름, 새자료, { 색, 아이콘, 공지: 글(공지), 계좌: 계 ? { 은행: 글(계[0]), 번호: 글(계[1]), 예금주: 글(계[2]) } : null });
+    const [누구 = -1, 비밀, 공] = a[7] || [], 더 = 회원[누구] ? { 총무: 회원[누구].id } : {};
+    if (a[0] === 3) {
+      봄(회원[누구] && /^[\w-]{43}$/.test(글(비밀)) && (!공 || /^[\w-]{22}$/.test(글(공[0])) && /^[\w-]{43}$/.test(글(공[1]))));
+      더.받기 = { 비밀, 공유: 공 ? { 문서: 공[0], 열쇠: 공[1], 계좌보임: !!공[2] } : null };
+    }
+    return 함.빈모임(id, 이름, 새자료, { ...더, 색, 아이콘, 공지: 글(공지), 계좌: 계 ? { 은행: 글(계[0]), 번호: 글(계[1]), 예금주: 글(계[2]) } : null });
   }
 
   const 거쳐 = async (b, 길) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(길)).arrayBuffer());
-  async function 장만들기(자료, 모임) {
-    const b = await 거쳐(new TextEncoder().encode(JSON.stringify(꾸리기(자료, 모임))), new CompressionStream("gzip"));
+  async function 장만들기(자료, 모임, 넘김) {
+    const b = await 거쳐(new TextEncoder().encode(JSON.stringify(꾸리기(자료, 모임, 넘김))), new CompressionStream("gzip"));
     const 글 = btoa(Array.from(b, (x) => String.fromCharCode(x)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const 표 = Math.random().toString(36).slice(2, 6).padEnd(4, "0"), n = Math.ceil(글.length / 장크기), 폭 = Math.ceil(글.length / n);
     return [...Array(n)].map((_, k) => `OQ1.${표}.${k + 1}.${n}.${글.slice(k * 폭, (k + 1) * 폭)}`);
@@ -86,12 +93,17 @@ if (typeof document !== "undefined") {
 
   /* 보내기 */
   let 넘김;
-  $("qrSend").onclick = async () => {
+  $("qrSend").onclick = () => {
+    if (지금모임().넘김) return 알림("총무를 넘긴 모임은 보낼 수 없습니다.");
     if (자료.예시 || !자료.회원.length) return 알림("보낼 명단이 없습니다. 회원부터 넣어 주세요.");
-    if (오래됨()) return;
-    try {
+    QR보이기(지금모임()).catch((e) => 알림(e.message || "QR을 만들지 못했습니다."));
+  };
+  const 보통글 = $("qrHow").innerHTML;
+  window.QR보이기 = async (모임, 넘길) => {
+    if (오래됨()) throw Object.assign(new Error(), { 말: "기기의 인터넷 앱이 오래되어 QR을 쓸 수 없습니다." });
+    $("qrHow").innerHTML = 넘길 ? `새 총무 휴대폰의 옥총무에서 <b>설정, 다른 기기로 옮기기, QR 받기</b>를 누르고 비춰 주세요. 번호가 나오면 이 창을 닫고 적습니다.` : 보통글;
       await 부르기("qr/qrcode.js");
-      const 그림들 = (await QR옮김.장만들기(자료, 지금모임())).map((글) => { const q = qrcode(0, "L"); q.addData(글, "Byte"); q.make(); return q; });
+      const 그림들 = (await QR옮김.장만들기(자료, 모임, 넘길)).map((글) => { const q = qrcode(0, "L"); q.addData(글, "Byte"); q.make(); return q; });
       const 그리기 = (k) => {
         const q = 그림들[k], n = q.getModuleCount() + 8, c = $("qrCanvas"), 칸 = Math.max(4, Math.floor(960 / n)), g = c.getContext("2d");
         c.width = c.height = n * 칸;
@@ -104,10 +116,27 @@ if (typeof document !== "undefined") {
       $("qrShow").showModal();
       clearInterval(넘김);
       if (그림들.length > 1) 넘김 = setInterval(() => 그리기((k = (k + 1) % 그림들.length)), 450);
-    } catch (e) { 알림(e.message || "QR을 만들지 못했습니다."); }
   };
   $("qrShow").addEventListener("close", () => clearInterval(넘김));
   $("qrShowClose").onclick = () => $("qrShow").close();
+
+  /* 받은 모임을 이 기기에 넣는다. 받기가 들어 있으면 총무를 넘겨받는 것이다 */
+  window.모임받기 = async (새것) => {
+    // 같은 모임을 다시 받으면 바꾸고, 처음 받는 모임이면 더한다
+    const 있던 = 통장.모임.find((g) => g.id === 새것.id), 회 = 새것.자료;
+    const 총무받기 = 새것.받기;
+    if (있던?.넘김 && !총무받기) return 알림("총무를 넘긴 모임입니다. 총무를 다시 받으려면 지금 총무가 총무 넘기기에서 QR을 보여 주세요.");
+    if (!confirm(총무받기 ? `${새것.이름}의 총무가 됩니다: ${총무이름(새것)}\n맞으면 확인을 눌러 주세요.\n\n회원 ${회.회원.length}명, 지난 모임 ${회.지난모임.length}회를 받습니다. 영수증 사진은 넘어오지 않습니다.${있던 ? `\n이 기기에 있던 ${있던.이름} 자료는 받은 것으로 바뀝니다.` : ""}` : `${새것.이름}: 회원 ${회.회원.length}명, 지난 모임 ${회.지난모임.length}회를 받을까요?\n${있던 ? `이 기기에 있던 ${있던.이름}의 회원, 비용, 영수증 사진, 지난 모임은 지워지고 받은 것으로 바뀝니다.` : "이 기기에 새 모임으로 더합니다."}`)) return;
+    if (총무받기) try { await 넘겨받기(새것, 있던); } catch (e) { return 알림(`총무를 받지 못했습니다. ${e.말 || (e.꼴 === "막힘" ? "QR을 다시 띄워 비춰 주세요." : 탈말(e))}`); }
+    if (통장.모임.find((g) => g.id === 통장.메인).자료.예시) 통장.메인 = 새것.id;
+    if (있던?.공유 && !총무받기) 새것.공유 = 있던.공유; // 회원이 가진 링크는 그대로 이어 쓴다
+    통장.모임 = 있던 ? 통장.모임.map((g) => (g === 있던 ? 새것 : g)) : [...통장.모임, 새것];
+    통장.지금 = 새것.id; 자료 = 회;
+    저장(); 알림(`회원 ${회.회원.length}명을 받았습니다.`);
+    if (있던) 남는사진지우기().catch(() => {});
+    가기("home");
+    if (총무받기) 번호보이기(새것);
+  };
 
   /* 받기 */
   let 카메라, 차례 = 0;
@@ -161,15 +190,7 @@ if (typeof document !== "undefined") {
       try { 새것 = await QR옮김.되돌리기(r.글, 새id); } catch (e) { 끄기(); return 말(e.message); }
       if (나 !== 차례) return;
       $("qrScan").close();
-      // 같은 모임을 다시 받으면 바꾸고, 처음 받는 모임이면 더한다
-      const 있던 = 통장.모임.find((g) => g.id === 새것.id), 회 = 새것.자료;
-      if (!confirm(`${새것.이름}: 회원 ${회.회원.length}명, 지난 모임 ${회.지난모임.length}회를 받을까요?\n${있던 ? `이 기기에 있던 ${있던.이름}의 회원, 비용, 영수증 사진, 지난 모임은 지워지고 받은 것으로 바뀝니다.` : "이 기기에 새 모임으로 더합니다."}`)) return;
-      if (통장.모임.find((g) => g.id === 통장.메인).자료.예시) 통장.메인 = 새것.id;
-      통장.모임 = 있던 ? 통장.모임.map((g) => (g === 있던 ? 새것 : g)) : [...통장.모임, 새것];
-      통장.지금 = 새것.id; 자료 = 회;
-      저장(); 알림(`회원 ${회.회원.length}명을 받았습니다.`);
-      if (있던) 남는사진지우기().catch(() => {});
-      return 가기("home");
+      return window.모임받기(새것);
     }
   };
 }

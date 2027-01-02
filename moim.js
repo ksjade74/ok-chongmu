@@ -21,6 +21,14 @@
   // 지난 모임을 고치는 중이면 치워 둔 이번 모임으로 되돌린 자료
   const 떼자료 = (d) => (d.수정 ? { ...d.수정.본, 예시: d.예시, 지난모임: d.지난모임 } : d);
 
+  // 총무는 모임마다 한 사람이다. 직책에 총무를 적던 때의 자료를 옮기고, 한 사람으로 정할 수 없으면 비워 두고 앱이 묻는다
+  function 총무맞춤(g) {
+    const 회원 = 떼자료(g.자료).회원, 들 = 회원.filter((m) => m.직책 === "총무");
+    if (!회원.some((m) => m.id === g.총무)) { if (들.length === 1) g.총무 = 들[0].id; else delete g.총무; }
+    들.forEach((m) => (m.직책 = "회원"));
+    return g;
+  }
+
   /* 백업 파일이 앱이 쓰는 모양과 맞는지 본다. 하나라도 다르면 받지 않는다 */
   function 통장검사(a) {
     const 봄 = (맞음) => { if (!맞음) throw new Error("옥총무 백업 파일이 아니거나 파일이 상했습니다."); };
@@ -38,6 +46,12 @@
     표(a); 표줄(a.모임, (g) => {
       글(g.이름); 봄(g.이름.trim() && Number.isInteger(g.색) && 색들[g.색] && Object.hasOwn(아이콘들, g.아이콘)); 글(g.공지);
       if (g.계좌 !== null) { 표(g.계좌); [g.계좌.은행, g.계좌.번호, g.계좌.예금주].forEach(글); }
+      [g.총무, g.넘기는중?.누구, g.넘기는중?.비밀, g.받은번호?.번호, g.받은번호?.날짜].forEach((x) => x === undefined || 글(x));
+      if (g.넘김 !== undefined) { 표(g.넘김); 글(g.넘김.이름); 날(g.넘김.날짜); if (g.넘김.본 !== undefined) 표(g.넘김.본); }
+      if (g.공유 !== undefined) {
+        const s = g.공유; 표(s); 봄(/^[\w-]{22}$/.test(s.문서) && /^[\w-]{43}$/.test(s.열쇠) && typeof s.계좌보임 === "boolean" && !Number.isNaN(Date.parse(s.올린때)));
+        글(s.지문); 표(s.잔액); Object.values(s.잔액).forEach(수);
+      }
       const d = g.자료; 본문(d); 봄(d.조건 && d.걷기 && d.차수.length && !d.수정);
       표줄(d.지난모임, (p) => {
         날(p.날짜); 글(p.글); 봄(p.장부 === undefined || typeof p.장부 === "string");
@@ -49,11 +63,12 @@
       이름표(d.지난모임);
     });
     이름표(a.모임);
+    if (a.공유열쇠 !== undefined) { 표(a.공유열쇠); 글(a.공유열쇠.uid); 글(a.공유열쇠.갱신); }
     봄([a.지금, a.메인].every((id) => a.모임.some((g) => g.id === id)));
     return a;
   }
 
-  const api = { 색들, 그림, 아이콘들, 모임그림, 직책들, 빈모임, 떼자료, 통장검사 };
+  const api = { 색들, 그림, 아이콘들, 모임그림, 직책들, 빈모임, 떼자료, 총무맞춤, 통장검사 };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.모임함 = api;
 })(globalThis);

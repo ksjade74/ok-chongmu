@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 링크를 아는 사람은 문서 하나를 읽을 수만 있다. 목록은 아무도 못 본다.
+    // 만든 기기만 고치고 지운다. 내용은 앱에서 잠가 올리고, 여는 열쇠는 링크에만 있다.
+    match /share/{id} {
+      function good(d) {
+        return d.keys().hasOnly(['owner', 'body', 'acc', 'at', 'next']) && d.keys().hasAll(['owner', 'body', 'acc', 'at', 'next'])
+          && d.owner == request.auth.uid
+          && d.body is string && d.body.size() >= 40 && d.body.size() <= 200000
+          && d.acc is string && d.acc.size() <= 2000
+          && d.at is string && d.at.size() <= 40
+          && d.next is string && d.next.size() <= 64;
+      }
+      // 총무 넘기기. next에는 비밀의 해시(64글자)가 있고, 그 비밀을 내놓는 기기가 새 주인이 된다
+      function handed() {
+        return resource.data.next.size() == 64
+          && hashing.sha256(request.resource.data.next).toHexString().lower() == resource.data.next;
+      }
+      allow get: if id.matches('^[A-Za-z0-9_-]{22}$');
+      allow create: if request.auth != null && id.matches('^[A-Za-z0-9_-]{22}$') && good(request.resource.data);
+      allow update: if request.auth != null && good(request.resource.data) && (resource.data.owner == request.auth.uid || handed());
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+  }
+}

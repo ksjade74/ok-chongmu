@@ -6,16 +6,18 @@ const 점 = (색) => `<i class="dot" style="background:${색}"></i>`;
 설정화면.settings = () => {
   const g = 지금모임(), 줄 = (갈곳, d, 이름, 값 = "") => `<li><a href="#${갈곳}">${그림(d)}<b>${이름}</b><span class="val">${값}</span>${화살}</a></li>`;
   const 혼자 = 통장.모임.length < 2, 메인 = g.id === 통장.메인;
+  const 넘긴 = !!g.넘김; // 총무를 넘긴 모임은 고치는 줄을 뺀다
   $("view-settings").innerHTML = `<h2 class="group">이 모임</h2><ul class="card go set">
-    ${줄("theme", "M12 4a8 8 0 1 0 0 16c1.300 0 1.900-.8 1.900-1.700 0-1.300-1-1.500-1-2.600 0-.9.7-1.500 1.700-1.500H17a3 3 0 0 0 3-3C20 7 16.400 4 12 4zM8 11h.01M11 8h.01M15 8.500h.01", "이름과 색", `${esc(g.이름)}${점(색들[g.색][1])}`)}
+    ${넘긴 ? `<li><div class="still">${그림(아이콘들.사람)}<b>총무</b><span class="val">${esc(g.넘김.이름) || "바뀜"}</span></div></li>` : 줄("theme", "M12 4a8 8 0 1 0 0 16c1.300 0 1.900-.8 1.900-1.700 0-1.300-1-1.500-1-2.600 0-.9.7-1.500 1.700-1.500H17a3 3 0 0 0 3-3C20 7 16.400 4 12 4zM8 11h.01M11 8h.01M15 8.500h.01", "이름과 색", `${esc(g.이름)}${점(색들[g.색][1])}`)}
     ${혼자 ? "" : `<li><${메인 ? 'div class="still"' : 'button type="button" id="makeMain"'}>${그림(아이콘들.집)}<b>메인 모임</b><span class="val">${메인 ? "지금 메인입니다" : "메인으로 정하기"}</span>${메인 ? 체크 : 화살}</${메인 ? "div" : "button"}></li>`}
-    ${줄("members", 아이콘들.사람, "회원과 직책", `${자료.회원.length}명`)}
-    ${줄("rules", "M5 7h14M5 12h14M5 17h14M9 5v4M15 10v4M10 15v4", "걷는 돈", 자료.조건.length ? esc(자료.조건.map((c) => c.이름).filter(Boolean).join(", ")) : "없음")}
-    <li><button type="button" data-sheet="계좌">${그림("M4 9.500L12 5l8 4.500zM6 10v7M10 10v7M14 10v7M18 10v7M4 19.500h16")}<b>입금 계좌</b><span class="val">${g.계좌 ? esc(g.계좌.은행) : "없음"}</span>${화살}</button></li></ul>
+    ${넘긴 ? "" : 줄("members", 아이콘들.사람, "회원과 직책", `${자료.회원.length}명`) + 줄("handover", "M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4", "총무 넘기기", g.넘기는중 ? "넘기는 중" : esc(총무이름(g)) || "정하지 않음")}
+    ${보관함.켜짐() && !넘긴 ? 줄("share", "M15 8.500a3 3 0 1 0-3-3M4 19c.7-3 2.800-4.500 5.500-4.500S14.300 16 15 19M9.500 11.500a3 3 0 1 0 0-6 3 3 0 0 0 0 6M18.500 11v6M15.500 14h6", "회원 초대", g.공유 ? "공유 중" : "꺼짐") : ""}
+    ${넘긴 ? "" : 줄("rules", "M5 7h14M5 12h14M5 17h14M9 5v4M15 10v4M10 15v4", "걷는 돈", 자료.조건.length ? esc(자료.조건.map((c) => c.이름).filter(Boolean).join(", ")) : "없음")}
+    ${넘긴 ? "" : `<li><button type="button" data-sheet="계좌">${그림("M4 9.500L12 5l8 4.500zM6 10v7M10 10v7M14 10v7M18 10v7M4 19.500h16")}<b>입금 계좌</b><span class="val">${g.계좌 ? esc(g.계좌.은행) : "없음"}</span>${화살}</button></li>`}</ul>
     <h2 class="group">자료</h2><ul class="card go set">
     ${줄("backup", "M12 4v10M8 10l4 4 4-4M4.500 16v2.500A1.500 1.500 0 0 0 6 20h12a1.500 1.500 0 0 0 1.500-1.500V16", "백업과 되살리기", 통장.백업일 ? 날(통장.백업일) : "아직 안 함")}
     ${줄("move", "M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM14 14h6M14 17.500h3M20 17v3", "다른 기기로 옮기기")}
-    ${줄("import", "M12 15V5M8 9l4-4 4 4M4.500 16v2.500A1.500 1.500 0 0 0 6 20h12a1.500 1.500 0 0 0 1.500-1.500V16", "명단 가져오기")}</ul>
+    ${넘긴 ? "" : 줄("import", "M12 15V5M8 9l4-4 4 4M4.500 16v2.500A1.500 1.500 0 0 0 6 20h12a1.500 1.500 0 0 0 1.500-1.500V16", "명단 가져오기")}</ul>
     <h2 class="group">도움말</h2><ul class="card go set">${줄("help", "M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17M9.600 9.600a2.500 2.500 0 0 1 4.800.9c0 1.700-2.400 2.100-2.400 3.600M12 17.200h.01", "사용법")}</ul>
     <button type="button" class="line wide red" id="delGroup">${esc(g.이름)} 삭제</button>`;
 };
@@ -25,8 +27,9 @@ $("view-settings").onclick = (e) => {
   if (단추?.id === "delGroup") 모임지우기(g);
 };
 async function 모임지우기(g) {
-  if (!confirm(`이 모임을 삭제할까요? ${g.이름}\n회원 ${자료.회원.length}명, 지난 모임 ${자료.지난모임.length}회, 영수증 사진이 모두 지워집니다. 되돌릴 수 없습니다.`)) return;
+  if (!confirm(`이 모임을 삭제할까요? ${g.이름}\n회원 ${자료.회원.length}명, 지난 모임 ${자료.지난모임.length}회, 영수증 사진이 모두 지워집니다.${g.공유 && !g.넘김 ? " 회원이 가진 링크도 끊깁니다." : ""} 되돌릴 수 없습니다.`)) return;
   if (!자료.예시 && 자료.지난모임.length && !confirm("정말 삭제할까요? 필요하면 먼저 백업해 주세요.")) return;
+  if (g.공유 && !g.넘김) try { await 링크끊기(g); } catch (e) { return 알림(`회원 링크를 끊지 못해 삭제하지 않았습니다. ${탈말(e)}`); }
   통장.모임 = 통장.모임.filter((x) => x !== g);
   if (!통장.모임.length) 통장.모임 = [빈모임(새id(), "우리 모임", { ...빈자료(), 조건: [] })];
   if (!통장.모임.some((x) => x.id === 통장.메인)) 통장.메인 = 통장.모임[0].id;
@@ -46,7 +49,7 @@ async function 남는사진지우기() {
 function 모양그리기(곳, 새로) {
   const g = 새로 ? { 이름: "", 아이콘: "사람", 색: 색들.findIndex((_, k) => !통장.모임.some((x) => x.색 === k)) } : 지금모임();
   if (g.색 < 0) g.색 = 0;
-  곳.innerHTML = `<form class="card look"><label>모임 이름<input name="이름" maxlength="20" autocomplete="off" placeholder="모임 이름을 적으세요" value="${esc(g.이름)}"></label>
+  곳.innerHTML = `<form class="card look"><label>모임 이름<input name="이름" maxlength="20" autocomplete="off" placeholder="모임 이름을 적으세요" value="${esc(g.이름)}"></label>${새로 ? '<label class="intro">내 이름<input name="내이름" maxlength="20" autocomplete="off" placeholder="모임에서 부르는 이름"></label><p class="hint intro">모임을 만든 사람이 총무가 됩니다. 총무는 나중에 바꿀 수 있습니다.</p><label class="check"><input type="checkbox" name="겸함"><span>회장도 겸합니다</span></label>' : ""}
     <fieldset><legend>아이콘</legend><div class="picks">${Object.keys(아이콘들).map((n) => `<label class="pick icon"><input type="radio" name="아이콘" value="${n}" aria-label="${n}"${n === g.아이콘 ? " checked" : ""}><span>${모임그림({ 아이콘: n })}</span></label>`).join("")}</div></fieldset>
     <fieldset><legend>색</legend><div class="picks">${색들.map(([n, 색], k) => `<label class="pick"><input type="radio" name="색" value="${k}" aria-label="${n}"${k === g.색 ? " checked" : ""}><span style="background:${색}">${체크}</span></label>`).join("")}</div></fieldset>
     <div class="preview"><span class="mark"></span><b></b></div>
@@ -58,14 +61,15 @@ function 모양그리기(곳, 새로) {
   폼.onsubmit = (e) => {
     e.preventDefault();
     const v = 값(), 탈 = !v.이름 ? "모임 이름을 적어 주세요." : 통장.모임.some((x) => (새로 || x !== g) && x.이름 === v.이름) ? "같은 이름의 모임이 이미 있습니다." : "";
-    폼.querySelector(".error").textContent = 탈;
-    if (탈) return 폼.elements.이름.focus();
+    const 내이름 = 새로 ? 폼.elements.내이름.value.trim() : "", 탈2 = 탈 || (새로 && !내이름 ? "내 이름을 적어 주세요." : "");
+    폼.querySelector(".error").textContent = 탈2;
+    if (탈2) return 폼.elements[탈 ? "이름" : "내이름"].focus();
     if (!새로) { Object.assign(g, v); 저장(); 가기("settings"); return 알림("저장했습니다."); }
-    const 새것 = 빈모임(새id(), v.이름, { ...빈자료(), 조건: [] }, v);
+    const 나 = { id: 새id(), 이름: 내이름, 이전: 0, 직책: 폼.elements.겸함.checked ? "회장" : "회원" }, 새것 = 빈모임(새id(), v.이름, { ...빈자료(), 조건: [], 회원: [나] }, { ...v, 총무: 나.id });
     // 예시만 있던 앱에서는 처음 만든 모임이 메인이 된다
     if (통장.모임.find((x) => x.id === 통장.메인).자료.예시) 통장.메인 = 새것.id;
     통장.모임.push(새것);
-    모임열기(새것.id); 알림("모임을 만들었습니다.");
+    모임열기(새것.id); 알림(`모임을 만들었습니다. 총무: ${내이름}`);
   };
 }
 설정화면.theme = () => 모양그리기($("view-theme"), false);
@@ -89,9 +93,10 @@ document.addEventListener("click", (e) => {
 function 시트저장(값, 글) {
   지금모임()[시트] = 값;
   저장(); $("sheet").close();
-  if (화면 === "home") 홈그리기(); else if (화면 === "settings") 설정화면.settings(); else 다시계산();
+  if (화면 === "home") 홈그리기(); else if (화면 === "settings") 설정화면.settings(); else if (화면 === "share") 공유그리기(); else 다시계산();
   document.querySelector(`#view-${화면} [data-sheet="${시트}"]`)?.focus({ preventScroll: true });
   알림(글);
+  if (시트 === "계좌") 계좌바뀜();
 }
 $("sheetForm").onsubmit = (e) => {
   e.preventDefault();
@@ -121,6 +126,11 @@ async function 되살려넣기(글) {
   const 새것 = 통장검사(d.통장), 그림들 = Object.entries(d.사진);
   if (!그림들.every(([, v]) => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(v))) throw 아님();
   if (!confirm(`${날(d.만든날)}에 만든 백업입니다.\n모임: ${새것.모임.map((g) => `${g.이름} (회원 ${g.자료.회원.length}명)`).join(", ")}\n\n지금 앱에 있는 모든 모임을 지우고 이 내용으로 바꿀까요?`)) return false;
+  // 백업에 없는 공유 링크는 되살린 뒤에 끌 길이 없으므로 먼저 끊는다
+  const 남는링크 = new Set(새것.모임.map((g) => g.공유?.문서));
+  for (const g of 통장.모임) if (g.공유 && !g.넘김 && !남는링크.has(g.공유.문서)) try { await 링크끊기(g); } catch (e) { throw new Error(`회원 링크를 끊지 못해 되살리지 않았습니다. ${탈말(e)}`); }
+  새것.공유열쇠 ??= 통장.공유열쇠;
+  새것.모임.forEach(총무맞춤);
   for (const [id, v] of 그림들) await 사진("put", await (await fetch(v)).blob(), id);
   localStorage.setItem(저장이름, JSON.stringify(새것)); // 자리가 모자라면 여기서 멈추고 지금 자료를 그대로 둔다
   통장 = 새것; 자료 = 지금모임().자료;
@@ -154,8 +164,10 @@ $("view-help").innerHTML = [
   ["돈 받기", "낼 돈 화면에서 돈을 낸 회원의 받기를 누릅니다. 일부만 냈으면 계산 보기를 열어 받은 금액을 적습니다. 입금 계좌를 넣어 두면 번호를 바로 복사해 보낼 수 있습니다."],
   ["밴드에 올리기", "비용과 참석을 넣으면 밴드 글이 저절로 써집니다. 밴드·카톡으로 보내기를 누르고 올릴 곳을 고르세요."],
   ["지난 모임 고치기", "홈의 지난 모임에서 그 모임을 열고 수정을 누릅니다. 저장하면 뒤의 모임과 지금 낼 돈까지 함께 고쳐집니다."],
+  ...(보관함.켜짐() ? [["회원 초대", "설정의 회원 초대에서 공유를 시작하고 링크를 단톡방에 보냅니다. 회원은 링크를 눌러 보기만 합니다. 금액을 고친 뒤에는 새 내용 올리기를 눌러야 회원 화면이 바뀝니다. 링크가 밖으로 퍼졌으면 링크 새로 만들기를 누르세요."]] : []),
+  ["총무 바꾸기", "모임을 만든 사람이 총무이고, 총무는 한 사람입니다. 설정의 총무 넘기기에서 새 총무를 고르고 QR을 보여 주세요. 새 총무가 비춰 받은 뒤 나온 번호를 적으면 끝납니다. 넘긴 휴대폰에서는 보기만 됩니다. 회장은 이름표이며 총무를 겸할 수 있습니다."],
   ["모임이 여러 개일 때", "홈 맨 아래 새 모임 만들기로 모임을 더합니다. 앱을 열면 메인 모임이 먼저 나오고, 메인은 설정에서 바꿉니다. 회원, 금액, 공지, 계좌는 모임마다 따로 저장됩니다."],
-  ["백업", "자료는 이 기기에만 저장됩니다. 휴대폰을 바꾸거나 인터넷 기록을 지우기 전에는 꼭 백업해 주세요. 백업 파일에는 회원 이름과 금액이 들어 있으니 아무에게나 보내지 마세요."],
+  ["백업", "자료는 이 기기에 저장됩니다. 회원 초대를 켠 모임만 보이는 내용이 잠겨서 인터넷에도 올라갑니다. 휴대폰을 바꾸거나 인터넷 기록을 지우기 전에는 꼭 백업해 주세요. 백업 파일에는 회원 이름과 금액이 들어 있으니 아무에게나 보내지 마세요."],
 ].map(([제목, 글]) => `<div class="card"><h2>${제목}</h2><p>${글}</p></div>`).join("");
 
 /* 시작 */
