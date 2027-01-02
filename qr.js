@@ -2,24 +2,26 @@
 // 보내는 쪽은 자료를 줄여 여러 장의 QR로 차례로 보여 주고, 받는 쪽은 비추는 동안 장을 모두 모아 되돌린다.
 "use strict";
 const QR옮김 = (() => {
+  const 함 = typeof module !== "undefined" ? require("./moim.js") : 모임함;
   const 장크기 = 450, 지난개수 = 12;
 
   /* 자료 → 짧은 배열. 사람은 명단 순번으로 적고 -1은 회비 통장 */
-  function 꾸리기(자료) {
+  function 꾸리기(자료, 모임) {
     const 번 = (id) => 자료.회원.findIndex((m) => m.id === id);
-    return [1, 자료.모임일, 자료.회원.map((m) => [m.이름, m.이전, 자료.입금[m.id] || 0]),
+    return [2, 자료.모임일, 자료.회원.map((m) => [m.이름, m.이전, 자료.입금[m.id] || 0, m.직책 || "회원"]),
       자료.조건.map((c) => [c.이름, c.금액, c.주기, c.첫달, 자료.걷기[c.id] === undefined ? -1 : Number(자료.걷기[c.id])]),
       자료.차수.map((c) => [c.장소, c.금액, 번(c.결제), c.참석.map(번).filter((k) => k >= 0), c.찬조.map((s) => [s.이름, s.금액, 번(s.받은곳)])]),
-      자료.지난모임.slice(0, 지난개수).map((p) => [p.날짜, p.차수.map((c) => [c.장소, c.금액, c.인원, c.몫, c.찬조합]), p.사람.map((x) => [x.이름, x.잔액]), p.걷은돈 ? Object.entries(p.걷은돈) : 0, p.글, p.장부 || ""])];
+      자료.지난모임.slice(0, 지난개수).map((p) => [p.날짜, p.차수.map((c) => [c.장소, c.금액, c.인원, c.몫, c.찬조합]), p.사람.map((x) => [x.이름, x.잔액]), p.걷은돈 ? Object.entries(p.걷은돈) : 0, p.글, p.장부 || ""]),
+      [모임.id, 모임.이름, 모임.색, 모임.아이콘, 모임.공지, 모임.계좌 ? [모임.계좌.은행, 모임.계좌.번호, 모임.계좌.예금주] : 0]];
   }
-  /* 짧은 배열 → 자료. 모르는 모양이면 받지 않는다 */
+  /* 짧은 배열 → 모임. 예전 판(1)에는 모임 이름과 직책이 없다. 모르는 모양이면 받지 않는다 */
   function 풀기(a, 새id) {
     const 틀림 = () => { throw new Error("옥총무 자료가 아니거나 앱 판이 서로 다릅니다. 두 기기 모두 새 앱인지 확인해 주세요."); };
     const 봄 = (맞음) => 맞음 || 틀림();
     const 글 = (x) => (봄(typeof x === "string"), x), 수 = (x) => (봄(Number.isSafeInteger(x)), x), 양수 = (x) => (봄(수(x) >= 0), x);
     const 줄 = (x, f) => (봄(Array.isArray(x)), x.map((y) => f(y))), 날 = (x) => (봄(/^\d{4}-\d\d-\d\d$/.test(글(x))), x);
-    봄(Array.isArray(a) && a[0] === 1);
-    const 회원 = 줄(a[2], ([이름, 이전]) => ({ id: 새id(), 이름: 글(이름), 이전: 수(이전) })), 곳 = (k) => (봄(Number.isInteger(k) && k >= -1 && k < 회원.length), k < 0 ? "통장" : 회원[k].id);
+    봄(Array.isArray(a) && (a[0] === 1 || a[0] === 2));
+    const 회원 = 줄(a[2], ([이름, 이전, , 직책 = "회원"]) => (봄(함.직책들.includes(직책)), { id: 새id(), 이름: 글(이름), 이전: 수(이전), 직책 })), 곳 = (k) => (봄(Number.isInteger(k) && k >= -1 && k < 회원.length), k < 0 ? "통장" : 회원[k].id);
     const 걷기 = {}, 입금 = {};
     a[2].forEach((m, k) => { if (양수(m[2])) 입금[회원[k].id] = m[2]; });
     const 조건 = 줄(a[3], ([이름, 금액, 주기, 첫달, 켬]) => {
@@ -35,12 +37,16 @@ const QR옮김 = (() => {
       차수: 줄(차, ([장소, 금액, 인원, 몫, 찬조합]) => ({ 장소: 글(장소), 금액: 양수(금액), 인원: 양수(인원), 몫: 양수(몫), 찬조합: 양수(찬조합), 영수증: [] })),
       사람: 줄(사람, ([이름, 잔액]) => ({ 이름: 글(이름), 잔액: 수(잔액) })),
       ...(걷은돈 ? { 걷은돈: Object.fromEntries(줄(걷은돈, ([이름, 돈]) => [글(이름), 양수(돈)])) } : {}), 글: 글(안내), ...(글(장부) ? { 장부 } : {}) }));
-    return { 예시: false, 모임일: a[1] === "" ? "" : 날(a[1]), 조건, 걷기, 회원, 차수, 입금, 지난모임 };
+    const 새자료 = { 예시: false, 모임일: a[1] === "" ? "" : 날(a[1]), 조건, 걷기, 회원, 차수, 입금, 지난모임 };
+    if (a[0] === 1) return 함.빈모임(새id(), "받은 모임", 새자료);
+    const [id, 이름, 색, 아이콘, 공지, 계] = a[6];
+    봄(글(id) && 글(이름).trim() && Number.isInteger(색) && 함.색들[색] && Object.hasOwn(함.아이콘들, 아이콘));
+    return 함.빈모임(id, 이름, 새자료, { 색, 아이콘, 공지: 글(공지), 계좌: 계 ? { 은행: 글(계[0]), 번호: 글(계[1]), 예금주: 글(계[2]) } : null });
   }
 
   const 거쳐 = async (b, 길) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(길)).arrayBuffer());
-  async function 장만들기(자료) {
-    const b = await 거쳐(new TextEncoder().encode(JSON.stringify(꾸리기(자료))), new CompressionStream("gzip"));
+  async function 장만들기(자료, 모임) {
+    const b = await 거쳐(new TextEncoder().encode(JSON.stringify(꾸리기(자료, 모임))), new CompressionStream("gzip"));
     const 글 = btoa(Array.from(b, (x) => String.fromCharCode(x)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const 표 = Math.random().toString(36).slice(2, 6).padEnd(4, "0"), n = Math.ceil(글.length / 장크기), 폭 = Math.ceil(글.length / n);
     return [...Array(n)].map((_, k) => `OQ1.${표}.${k + 1}.${n}.${글.slice(k * 폭, (k + 1) * 폭)}`);
@@ -85,7 +91,7 @@ if (typeof document !== "undefined") {
     if (오래됨()) return;
     try {
       await 부르기("qr/qrcode.js");
-      const 그림들 = (await QR옮김.장만들기(자료)).map((글) => { const q = qrcode(0, "L"); q.addData(글, "Byte"); q.make(); return q; });
+      const 그림들 = (await QR옮김.장만들기(자료, 지금모임())).map((글) => { const q = qrcode(0, "L"); q.addData(글, "Byte"); q.make(); return q; });
       const 그리기 = (k) => {
         const q = 그림들[k], n = q.getModuleCount() + 8, c = $("qrCanvas"), 칸 = Math.max(4, Math.floor(960 / n)), g = c.getContext("2d");
         c.width = c.height = n * 칸;
@@ -155,8 +161,14 @@ if (typeof document !== "undefined") {
       try { 새것 = await QR옮김.되돌리기(r.글, 새id); } catch (e) { 끄기(); return 말(e.message); }
       if (나 !== 차례) return;
       $("qrScan").close();
-      if (!confirm(`회원 ${새것.회원.length}명과 지난 모임 ${새것.지난모임.length}회를 받을까요?\n이 기기에 있던 회원, 비용, 영수증 사진, 지난 모임, 걷는 조건은 지워지고 받은 것으로 바뀝니다.`)) return;
-      await 통째로(새것, `회원 ${새것.회원.length}명을 받았습니다.`);
+      // 같은 모임을 다시 받으면 바꾸고, 처음 받는 모임이면 더한다
+      const 있던 = 통장.모임.find((g) => g.id === 새것.id), 회 = 새것.자료;
+      if (!confirm(`${새것.이름}: 회원 ${회.회원.length}명, 지난 모임 ${회.지난모임.length}회를 받을까요?\n${있던 ? `이 기기에 있던 ${있던.이름}의 회원, 비용, 영수증 사진, 지난 모임은 지워지고 받은 것으로 바뀝니다.` : "이 기기에 새 모임으로 더합니다."}`)) return;
+      if (통장.모임.find((g) => g.id === 통장.메인).자료.예시) 통장.메인 = 새것.id;
+      통장.모임 = 있던 ? 통장.모임.map((g) => (g === 있던 ? 새것 : g)) : [...통장.모임, 새것];
+      통장.지금 = 새것.id; 자료 = 회;
+      저장(); 알림(`회원 ${회.회원.length}명을 받았습니다.`);
+      if (있던) 남는사진지우기().catch(() => {});
       return 가기("home");
     }
   };
