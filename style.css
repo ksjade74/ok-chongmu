@@ -145,21 +145,19 @@ pre { font: inherit; white-space: pre-wrap; margin-top: .5rem; }
 .due > span { flex: 1; } .due b, .due small { display: block; } .due small { font-size: .875rem; color: var(--muted); } .due strong { font-size: 1.375rem; font-weight: 800; color: var(--owe); font-variant-numeric: tabular-nums; white-space: nowrap; } .due svg { color: var(--muted); }
 .first { font-size: 1.0625rem; margin: .5rem 0 1rem; }
 .white { min-height: 3.25rem; margin-bottom: .625rem; border-radius: 999px; background: #fff; color: var(--key); font-weight: 700; text-decoration: none; display: grid; place-items: center; } .white.line2 { background: none; color: #fff; border: 1.5px solid #fff; }
-/* 받을 돈과 정산 단계를 한 카드에 담는다 */
-.status { background: #fff; color: var(--ink); border-radius: 1.375rem; } .status .due { min-height: 3.75rem; }
-.status .due + .steps { border-top: 1px solid var(--line); }
-.steps { list-style: none; margin: 0 .5rem; padding: .75rem 0 .25rem; line-height: 1.35; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
-.steps li { position: relative; } .steps a { display: flex; flex-direction: column; align-items: center; color: inherit; text-decoration: none; padding-bottom: .375rem; border-radius: .875rem; }
-.steps li + li::before { content: ""; position: absolute; top: 14px; right: calc(50% + 15px); width: calc(100% - 30px); height: 3px; background: var(--key); } .steps li.wait::before { background: #c5ccdb; }
-.node { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--key); color: #fff; font-size: .9375rem; font-weight: 800; margin-bottom: .3125rem; } .node svg { width: 1.125rem; height: 1.125rem; stroke-width: 2.4; }
+.status { background: #fff; color: var(--ink); }
+.node { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--key); color: #fff; font-size: .9375rem; font-weight: 800; } .node svg { width: 1.125rem; height: 1.125rem; stroke-width: 2.4; }
 .now .node { background: #fff; color: var(--owe); border: 2.5px solid var(--owe); } .wait .node { background: #fff; color: var(--muted); border: 2px solid #c5ccdb; }
-.steps b { font-size: .9375rem; } .steps .node { margin-bottom: .1875rem; } .steps small { font-size: .875rem; color: var(--muted); } .now small { color: var(--owe); font-weight: 700; }
-/* 날짜별 모임 카드 */
-.meets { display: flex; gap: .625rem; overflow-x: auto; margin: 0 -1rem; padding: 0 1rem; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 1rem; overscroll-behavior-x: contain; } .meets.drag { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-.meet { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; padding: .75rem 1.125rem .875rem; border-radius: 1.375rem; background: #fff; color: var(--ink); text-decoration: none; } .meet:not(:only-child) { flex-basis: 90%; }
-.meet > span { display: block; } .meet > .when { display: flex; align-items: center; justify-content: space-between; } .meet .when svg { width: 1.25rem; height: 1.25rem; } .meet .sum { margin-top: 0; color: var(--key); } .meet .when b { font-size: 1.0625rem; font-weight: 700; } .meet .when svg, .meet > .before { color: var(--muted); } .meet > .before { margin: .125rem 0 0; }
-.lines > span { display: flex; justify-content: space-between; gap: 1rem; font-size: .9375rem; } .lines > span > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.meet > .lines { margin: .125rem 0 0; }
+/* 날짜별 모임 카드. 모두 같은 크기이고 한 번에 하나만 보인다 */
+.meets { display: flex; gap: 1rem; overflow-x: auto; margin: 0 -1rem; padding: 0 1rem; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 1rem; overscroll-behavior-x: contain; } .meets.drag { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.meet { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; gap: .75rem; padding: .875rem 1rem 1rem; border-radius: 1.625rem; background: var(--key); color: #fff; }
+.meet > a:first-child { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 7.5rem; color: inherit; text-decoration: none; }
+.what { container-type: inline-size; padding-left: .125rem; } .what > span { display: block; } .what .when { font-weight: 700; font-size: 1rem; } .what .sum { margin: 0; font-size: min(2.375rem, calc(100cqw / (var(--n) * .6 + .8))); white-space: nowrap; }
+.lines > span { display: flex; gap: .5rem; font-size: .9375rem; } .lines > span > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lines > span > span:last-child:not(:first-child) { white-space: nowrap; font-variant-numeric: tabular-nums; } .meet .lines { margin: .125rem 0 0; }
+.ring { position: relative; width: 6.5rem; height: 6.5rem; display: grid; place-items: center; text-align: center; } .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); } .ring circle { stroke: rgb(255 255 255 / .26); stroke-width: 3.4; } .ring .on { stroke: #fff; }
+.ring b, .ring small { display: block; line-height: 1.2; } .ring b { font-size: 1.1875rem; font-weight: 800; font-variant-numeric: tabular-nums; } .ring small { font-size: .875rem; }
+@media (max-width: 22rem) { .ring { width: 5.5rem; height: 5.5rem; } .ring b { font-size: 1.0625rem; } .meet .due strong { font-size: 1.125rem; } }
+.meet .due b { white-space: nowrap; } .meet .due { padding: .4375rem .625rem .4375rem .875rem; border-radius: 1.125rem; min-height: 3.5rem; }
 .meetfoot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 .25rem; } .meetfoot a { color: #fff; font-size: .9375rem; font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; justify-self: start; text-underline-offset: .25em; } .meetfoot > :last-child { justify-self: end; }
 .dots { display: flex; gap: .375rem; } .dots i { width: .5rem; height: .5rem; border-radius: 999px; background: rgb(255 255 255 / .45); transition: width .15s; } .dots .on { width: 1.25rem; background: #fff; }
 .mainzone :focus-visible, .home .top :focus-visible { outline-color: #fff; outline-offset: -3px; } .mainzone .due:focus-visible, .mainzone .steps a:focus-visible, .mainzone .white:not(.line2):focus-visible { outline-color: var(--key); }
@@ -243,18 +241,25 @@ fieldset { border: 0; margin: .875rem 0 0; padding: 0; min-width: 0; } legend { 
 .brand { display: grid; justify-items: center; gap: .5rem; margin: 2.5rem 0 1rem; font-size: 1.125rem; font-weight: 800; color: var(--ink); }
 .brand.small { display: flex; justify-content: center; align-items: center; margin: 1.5rem 0 0; font-size: 1rem; }
 
-/* 홈의 강조 차례: 모임 카드(흰색, 큰 금액), 받을 돈(어두운 모임색), 공지(비치는 흰색) */
-.mainzone .status { background: color-mix(in srgb, var(--key) 62%, #000); color: #fff; } .mainzone .status .due { background: none; color: #fff; min-height: 3.5rem; } .mainzone .status .due strong { font-size: 1.3125rem; color: #ffd98a; }
-.mainzone .status .due + .steps { border-color: rgb(255 255 255 / .2); } .mainzone .status :is(small, .due svg) { color: rgb(255 255 255 / .82); }
-.mainzone .status .steps li + li::before { background: #fff; } .mainzone .status .steps li.wait::before { background: rgb(255 255 255 / .35); }
-.mainzone .status .done .node { background: #fff; color: var(--key); } .mainzone .status .now .node { background: #ffd98a; border-color: #ffd98a; color: #1f2438; } .mainzone .status .now small { color: #ffd98a; } .mainzone .status .wait .node { background: none; color: #fff; border-color: rgb(255 255 255 / .5); }
-.mainzone .status a:focus-visible { outline-color: #fff; }
-.mainzone .meet:focus-visible { outline-color: var(--key); }
-.mainzone .notice:not(.none) { background: linear-gradient(rgb(255 255 255 / .14) 0 0), color-mix(in srgb, var(--key) 84%, #000); border: 1px solid rgb(255 255 255 / .35); color: #fff; margin-bottom: .625rem; } .mainzone .notice:not(.none) :is(svg, button) { color: #fff; } .mainzone .notice.none { margin-bottom: .625rem; }
+/* 회원 화면의 공지는 비치는 흰색이다 */
+.viewer .notice { background: linear-gradient(rgb(255 255 255 / .14) 0 0), color-mix(in srgb, var(--key) 84%, #000); border: 1px solid rgb(255 255 255 / .35); color: #fff; margin-bottom: .625rem; } .viewer .notice svg { color: #fff; }
+
+/* 홈: 밝은 바탕에 색 카드, 그 아래 세로 진행선. 강조는 모임 카드, 받을 돈, 공지 차례다 */
+.home:not(.viewer) :is(.top, main, .problems) { background: var(--page); } .home:not(.viewer) :is(.top, .top .back, .mainzone) { color: var(--ink); } .home:not(.viewer) .top .tomain { color: var(--key); } .home:not(.viewer) .maintag { background: var(--key); color: #fff; }
+.home:not(.viewer) .notice:not(.none) { background: none; padding: 0 .25rem; margin: 0; } .home:not(.viewer) .notice:not(.none) p { font-weight: 500; } .home:not(.viewer) .notice:not(.none) :is(p, svg) { color: #474e63; } .home:not(.viewer) .notice.none { color: var(--key); border-color: #929bad; margin: 0 0 .625rem; }
+.home:not(.viewer) .meetfoot { color: var(--key); } .home:not(.viewer) .meetfoot a { color: inherit; } .home:not(.viewer) .dots i { background: currentColor; opacity: .3; } .home:not(.viewer) .dots .on { opacity: 1; }
+.home:not(.viewer) .hero { background: var(--key); color: #fff; border-radius: 1.625rem; padding: .75rem 1.125rem 1rem; }
+.status h2 { margin: 0 0 .625rem; font-size: 1rem; font-weight: 700; } .status { border: 1px solid var(--line); border-radius: 1.625rem; padding: .875rem 1rem; }
+.steps { display: block; list-style: none; margin: 0; padding: 0; text-align: left; } .steps li { position: relative; } .steps li + li { padding-top: .75rem; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: 13.5px; top: 30px; bottom: -.75rem; width: 3px; background: #c5ccdb; } .steps li + li:not(:last-child)::after { top: calc(30px + .75rem); } .steps li.done:not(:last-child)::after { background: var(--key); }
+.steps a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 0 .75rem; align-items: center; min-height: 2.75rem; color: inherit; text-decoration: none; border-radius: .75rem; } .steps b, .steps small { display: block; line-height: 1.35; } .steps b { font-size: 1rem; } .steps small { font-size: .875rem; color: var(--muted); }
+.steps .node { align-self: start; margin: 0; } .steps em { align-self: start; font-style: normal; font-size: .875rem; font-weight: 700; padding: .1875rem .6875rem; border-radius: 999px; background: var(--tint); color: color-mix(in srgb, var(--key) 85%, #000); white-space: nowrap; } .steps .now em { background: #fdeeed; color: #b32920; }
+.bar { grid-column: 2 / 4; height: .5rem; margin: .375rem 0 .125rem; border-radius: 999px; background: #dfe4ef; overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 999px; background: var(--key); }
+.home:not(.viewer) .mainzone :focus-visible, .home:not(.viewer) .top :focus-visible { outline-color: var(--key); } .home:not(.viewer) .meet > a:first-child:focus-visible, .home:not(.viewer) .hero :focus-visible { outline-color: #fff; }
 
 /* 홈은 화면에 맞춰 멈춰 있고, 흰 종이만 위쪽을 덮으며 올라온다 */
-.home:not(.viewer) { height: 100dvh; overflow: hidden; background: #fff; }
+.home:not(.viewer) { height: 100dvh; overflow: hidden; background: var(--page); }
 .home:not(.viewer) main { display: block; min-height: 0; overflow-y: auto; overscroll-behavior: none; scrollbar-width: none; }
 .home:not(.viewer) #view-home { min-height: 100%; } .home:not(.viewer) .mainzone { position: sticky; top: 0; flex: none; }
-.home:not(.viewer) .others { position: relative; z-index: 1; padding-bottom: calc(7rem + env(safe-area-inset-bottom)); } .others.pull { box-shadow: 0 -6px 18px rgb(17 24 39 / .16); }
+.home:not(.viewer) .others { position: relative; z-index: 1; padding-bottom: calc(7rem + env(safe-area-inset-bottom));; box-shadow: 0 -6px 18px rgb(17 24 39 / .14); }
 .others.pull::before { content: ""; position: absolute; top: .5rem; left: 50%; width: 2.5rem; height: .25rem; margin-left: -1.25rem; border-radius: 999px; background: #c5ccdb; }
