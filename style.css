@@ -168,7 +168,12 @@ pre { font: inherit; white-space: pre-wrap; margin-top: .5rem; }
 .others small { display: block; color: var(--muted); font-size: .875rem; } .others .val { font-size: .9375rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; } .others .owe { color: var(--owe); }
 .mark { width: 2.75rem; height: 2.75rem; border-radius: .875rem; display: grid; place-items: center; background: var(--key); color: #fff; }
 .newgroup { min-height: 3.5rem; border: 1.75px dashed #929bad; border-radius: 1.375rem; color: var(--ink); font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: .5rem; }
-.home .sample { padding-block: .75rem; }
+.home .sample { padding-block: .75rem; } .sample:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: .75rem; } .sample .main { flex: none; display: grid; place-items: center; min-height: 2.75rem; margin: 0; padding: 0 1.125rem; font-size: .9375rem; text-decoration: none; }
+/* 모임이 없을 때의 첫 화면 */
+.firstrun .tabs { display: none; } .firstrun main { padding-bottom: 0; } .firstrun #view-home { height: 100%; }
+.welcome { max-width: 26rem; min-height: 100%; margin: 0 auto; padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; text-align: center; } .welcome img { margin: auto auto 1.25rem; }
+.welcome h2 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; } .welcome > p { text-wrap: balance; margin: .5rem 0 1.75rem; color: #474e63; font-size: 1.0625rem; } .welcome > .main { min-height: 3.75rem; font-size: 1.1875rem; margin: 0 0 .625rem; } .welcome > .line { margin: 0 0 auto; }
+.already { padding-top: 1.5rem; } .already p { margin: 0; font-size: .9375rem; color: var(--muted); } .already a { display: inline-grid; place-items: center; min-height: 2.75rem; padding: 0 .625rem; color: #474e63; font-size: .9375rem; font-weight: 600; text-underline-offset: .25em; }
 .role { display: inline-block; margin-left: .375rem; padding: 0 .5625rem; border-radius: 999px; background: var(--tint); color: color-mix(in srgb, var(--key) 85%, #000); font-size: .875rem; font-weight: 700; }
 
 /* 입금 계좌, 회원, 설정, 이름과 색 */

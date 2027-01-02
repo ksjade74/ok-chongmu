@@ -4,7 +4,7 @@ const { 아이콘들 } = 모임함;
 const 점 = (색) => `<i class="dot" style="background:${색}"></i>`;
 
 // 앱을 올릴 때마다 sw.js의 판 번호와 함께 고친다
-const 앱판 = "2027-01-02-11";
+const 앱판 = "2027-01-02-12";
 const 앱공지 = [
   ["2027-01-02", "홈 모양이 바뀌었습니다", "모임 카드의 원은 몇 명이 냈는지 보여 줍니다. 카드를 옆으로 밀면 지난 모임이 나옵니다. 그 아래 진행선도 보고 있는 모임의 것으로 바뀝니다. 지금 할 일을 누르면 바로 그 화면으로 갑니다."],
   ["2027-01-02", "메뉴가 바뀌었습니다", "아래 메뉴가 홈, 정산, 내역 추가, 글 공유, 설정으로 바뀌었습니다. 모임 이름, 회원, 걷는 돈, 입금 계좌는 홈 오른쪽 위의 점 세 개에서 고칩니다. 모임을 마치면 가운데 내역 추가를 눌러 비용과 참석을 넣습니다. 지난 모임은 홈의 모임 카드를 옆으로 밀면 나옵니다. 기록과 안 낸 돈은 그대로 있습니다."],
@@ -51,7 +51,7 @@ async function 모임지우기(g) {
   if (!자료.예시 && 자료.지난모임.length && !confirm("정말 삭제할까요? 필요하면 먼저 백업해 주세요.")) return;
   if (g.공유 && !g.넘김) try { await 링크끊기(g); } catch (e) { return 알림(`회원 링크를 끊지 못해 삭제하지 않았습니다. ${탈말(e)}`); }
   통장.모임 = 통장.모임.filter((x) => x !== g);
-  if (!통장.모임.length) 통장.모임 = [빈모임(새id(), "우리 모임", { ...빈자료(), 조건: [] })];
+  if (!통장.모임.length) 통장.모임 = [빈모임(새id(), "예시 모임", 예시자료(), { 색: 1 })];
   if (!통장.모임.some((x) => x.id === 통장.메인)) 통장.메인 = 통장.모임[0].id;
   통장.지금 = 통장.메인;
   자료 = 지금모임().자료;
@@ -67,8 +67,7 @@ async function 남는사진지우기() {
 
 /* 이름과 색. 새 모임도 같은 화면을 쓴다 */
 function 모양그리기(곳, 새로) {
-  const g = 새로 ? { 이름: "", 아이콘: "사람", 색: 색들.findIndex((_, k) => !통장.모임.some((x) => x.색 === k)) } : 지금모임();
-  if (g.색 < 0) g.색 = 0;
+  const g = 새로 ? { 이름: "", 아이콘: "사람", 색: [1, 0, ...색들.keys()].find((k) => !통장.모임.some((x) => !x.자료.예시 && x.색 === k)) ?? 1 } : 지금모임();
   곳.innerHTML = `<form class="card look"><label>모임 이름<input name="이름" maxlength="20" autocomplete="off" placeholder="모임 이름을 적으세요" value="${esc(g.이름)}"></label>${새로 ? '<label class="intro">내 이름<input name="내이름" maxlength="20" autocomplete="off" placeholder="모임에서 부르는 이름"></label><p class="hint intro">모임을 만든 사람이 총무가 됩니다. 총무는 나중에 바꿀 수 있습니다.</p><label class="check"><input type="checkbox" name="겸함"><span>회장도 겸합니다</span></label>' : ""}
     <fieldset><legend>아이콘</legend><div class="picks">${Object.keys(아이콘들).map((n) => `<label class="pick icon"><input type="radio" name="아이콘" value="${n}" aria-label="${n}"${n === g.아이콘 ? " checked" : ""}><span>${모임그림({ 아이콘: n })}</span></label>`).join("")}</div></fieldset>
     <fieldset><legend>색</legend><div class="picks">${색들.map(([n, 색], k) => `<label class="pick"><input type="radio" name="색" value="${k}" aria-label="${n}"${k === g.색 ? " checked" : ""}><span style="background:${색}">${체크}</span></label>`).join("")}</div></fieldset>
@@ -87,7 +86,7 @@ function 모양그리기(곳, 새로) {
     if (!새로) { Object.assign(g, v); 저장(); 가기("group"); return 알림("저장했습니다."); }
     const 나 = { id: 새id(), 이름: 내이름, 이전: 0, 직책: 폼.elements.겸함.checked ? "회장" : "회원" }, 새것 = 빈모임(새id(), v.이름, { ...빈자료(), 조건: [], 회원: [나] }, { ...v, 총무: 나.id });
     // 예시만 있던 앱에서는 처음 만든 모임이 메인이 된다
-    if (통장.모임.find((x) => x.id === 통장.메인).자료.예시) 통장.메인 = 새것.id;
+    첫모임(새것);
     통장.모임.push(새것);
     모임열기(새것.id); 알림(`모임을 만들었습니다. 총무: ${내이름}`);
   };

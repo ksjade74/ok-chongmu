@@ -31,6 +31,16 @@ let 통장, 자료, 결과, 화면 = "home", 온곳 = "", 볼사진 = null;
 const 지금모임 = () => 통장.모임.find((g) => g.id === 통장.지금);
 const 새통장 = (g) => ({ 지금: g.id, 메인: g.id, 백업일: "", 모임: [g] });
 let 못읽음 = false;
+// 내 모임이 아직 없으면 예시 대신 모임 만들기를 권하는 첫 화면을 보여 준다. 예시를 고르면 앱을 닫을 때까지 둘러볼 수 있다
+let 구경 = false;
+const 처음 = () => !구경 && 통장.모임.every((g) => g.자료.예시);
+// 첫 모임이 생기면 그 모임이 메인이 되고, 손대지 않은 예시는 치운다
+function 첫모임(새것) {
+  if (!통장.모임.find((g) => g.id === 통장.메인).자료.예시) return;
+  const 꼴 = (d) => JSON.stringify([d.회원.map((m) => [m.이름, m.이전]), d.차수, d.입금, d.지난모임.map((p) => p.날짜)]), 본 = 꼴(예시자료());
+  통장.메인 = 새것.id;
+  통장.모임 = 통장.모임.filter((g) => !g.자료.예시 || 꼴(g.자료) !== 본);
+}
 (function 통장열기() {
   const 글 = localStorage.getItem(저장이름);
   let 첫 = null;
@@ -39,10 +49,10 @@ let 못읽음 = false;
     첫 = JSON.parse(localStorage.getItem(옛이름)); // 모임이 하나뿐이던 때의 자료는 첫 모임이 된다
   } catch { 못읽음 = true; }
   if (글) { 못읽음 = true; localStorage.setItem("옥총무.못읽은자료", 글); }
-  통장 = 새통장(빈모임(새id(), 첫 && !첫.예시 ? "우리 모임" : "예시 모임", 첫 || 예시자료(), 첫 ? { 옛것: true } : {}));
+  통장 = 새통장(빈모임(새id(), 첫 && !첫.예시 ? "우리 모임" : "예시 모임", 첫 || 예시자료(), 첫 ? { 옛것: true } : { 색: 1 }));
 })();
 if (!location.hash && !지금모임().자료.수정) 통장.지금 = 통장.메인; // 앱을 새로 열면 메인 모임부터 보인다
-통장.모임.forEach((g) => { 옮기기(g.자료); 총무맞춤(g); });
+통장.모임.forEach((g) => { if (g.자료.예시 && !g.색) g.색 = 1; 옮기기(g.자료); 총무맞춤(g); });
 자료 = 지금모임().자료;
 // 예전 판에서 저장한 자료를 지금 모양으로 바꾼다
 function 옮기기(d) {
@@ -156,7 +166,7 @@ function 다시계산() {
   결과 = 계산(볼자료());
   const 쓴돈 = 모두(결과.차수);
   if (["cost", "text"].includes(화면)) $("headline").textContent = 쓸수() ? `${지금모임().이름}, ${날(자료.모임일)} ${원(쓴돈)}` : 지금모임().이름;
-  $("sample").hidden = !자료.예시;
+  $("sample").hidden = !자료.예시 || 처음();
   let 오류 = 결과.오류, 주의 = 결과.주의;
   if (화면 === "members") { 오류 = 오류.filter((t) => t.startsWith("이름")); 주의 = []; }
   else if (!["home", "cost", "pay", "text"].includes(화면)) 오류 = 주의 = [];
@@ -280,7 +290,11 @@ function 지난진행(p, 받는중) {
 }
 // 몇 명이 냈는지 보여 주는 원
 const 원그래프 = (냄, 모두, 아래) => `<span class="ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.500"/>${냄 ? `<circle class="on" cx="18" cy="18" r="15.500" pathLength="100" stroke-dasharray="${냄 / 모두 * 100} 100"/>` : ""}</svg><span><b>${아래 === "냄" ? `${냄}/${모두}명` : `${모두}명`}</b><small>${아래}</small></span></span>`;
+const 첫화면 = `<section class="welcome"><img src="logo.svg" alt="" width="104" height="104"><h2>쓴 돈과 온 사람만 적으세요</h2><p>각자 낼 돈을 계산하고, 밴드나 카톡에 보낼 글도 써 드립니다.</p>
+  <a class="main wide center" href="#new">내 모임 만들기</a><button type="button" class="line wide" data-sample>예시 먼저 보기</button>
+  <div class="already"><p>이미 쓰고 있다면</p><a href="#move">다른 휴대폰에서 옮기기</a><a href="#backup">백업 되살리기</a></div></section>`;
 function 홈그리기() {
+  if (처음()) return ($("view-home").innerHTML = 첫화면);
   const g = 지금모임(), 시작 = 시작됨(자료), 지난 = 날짜순(자료.지난모임), 안낸 = 결과.사람.filter((p) => p.잔액 < 0);
   // 날짜별 모임 카드. 맨 앞이 이번 모임이고 옆으로 밀면 지난 모임이 나온다. 아직 넣은 것이 없으면 이번 모임은 모임 전으로 보여 준다
   const 카드 = (갈곳, 제목, 차수, 빈말, 설명, 그래프, 아래) => {
@@ -408,7 +422,7 @@ const 회원줄 = (m) => `<b>${esc(m.이름)}${직책표(m)}</b><span class="val
 const 제목들 = { home: "옥총무", cost: "모임 내역", rules: "걷는 돈", pay: "정산", text: "글 공유", members: "회원과 직책", history: "지난 모임", past: "지난 모임",
   settings: "설정", group: "모임 설정", news: "앱 공지사항", handover: "총무 넘기기", share: "회원 초대", theme: "이름과 색", new: "새 모임", move: "다른 기기로 옮기기", import: "명단 가져오기", backup: "백업과 되살리기", help: "사용법" };
 // 뒤로 갈 곳. 첫째가 기본이고, 다른 곳에서 왔으면 그곳으로 돌아간다
-const 뒤로 = { past: ["history", "home"], rules: ["group", "cost", "home"], members: ["group", "cost", "home"], theme: ["group"], handover: ["group", "members"], share: ["group", "home", "pay", "text"], import: ["group"], cost: ["home", "pay"], move: ["settings"], backup: ["settings"], help: ["settings"], news: ["settings"] };
+const 뒤로 = { past: ["history", "home"], rules: ["group", "cost", "home"], members: ["group", "cost", "home"], theme: ["group"], handover: ["group", "members"], share: ["group", "home", "pay", "text"], import: ["group"], cost: ["home", "pay"], move: ["settings", "home"], backup: ["settings", "home"], help: ["settings"], news: ["settings"] };
 function 색입히기(g = 지금모임(), 곳 = document.documentElement) { 곳.style.setProperty("--key", 색들[g.색][1]); 곳.style.setProperty("--tint", 색들[g.색][2]); }
 const 설정화면 = {}; // settings.js가 채운다
 function 화면열기() {
@@ -421,6 +435,9 @@ function 화면열기() {
   // 총무를 넘긴 모임은 보기만 한다
   const 넘긴 = !!지금모임().넘김;
   if (넘긴 && !["home", "new", "group", "settings", "move", "backup", "help", "news"].includes(화면)) { 화면 = "home"; history.replaceState(null, "", "#home"); }
+  // 첫 화면에서는 모임을 만들거나 옮겨 오는 화면만 연다
+  if (처음() && !["home", "new", "move", "backup"].includes(화면)) { 화면 = "home"; history.replaceState(null, "", "#home"); }
+  document.body.classList.toggle("firstrun", 처음());
   document.body.classList.toggle("passedgroup", 넘긴);
   document.body.classList.toggle("editing", !!자료.수정);
   $("editBar").hidden = !자료.수정;
@@ -429,13 +446,14 @@ function 화면열기() {
   document.querySelectorAll(".tabs a").forEach((a) => {
     a.hash === `#${화면}` ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
-  if (화면 === "home") $("title").innerHTML = `${모임그림(지금모임())}<span>${esc(지금모임().이름)}</span>${통장.지금 === 통장.메인 && 통장.모임.length > 1 ? '<em class="maintag">메인</em>' : ""}`;
+  if (화면 === "home" && 처음()) $("title").textContent = "옥총무";
+  else if (화면 === "home") $("title").innerHTML = `${모임그림(지금모임())}<span>${esc(지금모임().이름)}</span>${통장.지금 === 통장.메인 && 통장.모임.length > 1 ? '<em class="maintag">메인</em>' : ""}`;
   else $("title").textContent = 제목들[화면];
-  $("headline").textContent = ["home", "new", "settings", "backup", "help", "news"].includes(화면) ? "" : 지금모임().이름;
+  $("headline").textContent = 처음() || ["home", "new", "settings", "backup", "help", "news"].includes(화면) ? "" : 지금모임().이름;
   색입히기();
   document.body.classList.toggle("home", 화면 === "home");
   document.querySelector("meta[name=theme-color]").content = 화면 === "home" ? "#f3f5fa" : "#ffffff";
-  $("toSettings").hidden = 화면 !== "home";
+  $("toSettings").hidden = 화면 !== "home" || 처음();
   $("toMain").hidden = 화면 !== "home" || 통장.지금 === 통장.메인;
   $("back").hidden = 화면 === "home" || !!자료.수정;
   const 갈 = 뒤로[화면] || ["home"];
@@ -575,6 +593,7 @@ window.addEventListener("pointerup", () => {
 $("view-home").addEventListener("dragstart", (e) => e.preventDefault());
 window.addEventListener("resize", () => { 공지흐름(); 종이자리(); });
 $("view-home").onclick = (e) => {
+  if (e.target.closest("[data-sample]")) { 구경 = true; return 화면열기(); }
   if (e.target.closest('.steps [href="#cost"], .meets [href="#cost"]') && !시작됨(자료)) { e.preventDefault(); return $("addMeeting").click(); } // 홈에 보이는 모임으로 연다
   e.target.closest(".notice p")?.classList.toggle("stop"); // 흐르는 공지를 누르면 멈추고 다시 누르면 흐른다
   const id = e.target.closest("[data-group]")?.dataset.group; if (id) 모임열기(id); };
