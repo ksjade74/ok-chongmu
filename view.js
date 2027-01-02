@@ -84,7 +84,8 @@
       <section class="others"><div class="rhead"><h2>모두의 낼 돈</h2><span class="hint">${안낸 ? `아직 안 낸 사람 ${안낸}명` : "모두 냈습니다"}</span></div>
       <ul class="all">${사람.map((p) => `<li${p.이름 === 나 ? ' class="me"' : ""}><b>${esc(p.이름)}${p.이름 === 나 ? " (나)" : ""}</b>${잔액말(p.잔액, p.냄)}</li>`).join("")}</ul>
       ${지난.length ? `<h2>지난 모임</h2><ul class="old">${지난.map(지난줄).join("")}</ul>${지난.length < 본.지난.length ? '<button type="button" class="text wide" data-do="all">지난 모임 모두 보기</button>' : ""}` : ""}
-      <p class="foot">${때 ? `${시각(때)}에 총무가 올린 내용입니다.` : "총무를 넘긴 날까지의 내용입니다."}</p></section>`;
+      <p class="foot">${때 ? `${시각(때)}에 총무가 올린 내용입니다.` : "총무를 넘긴 날까지의 내용입니다."}</p>
+      <p class="brand small"><img src="logo.svg" alt="" width="28" height="28">옥총무</p></section>`;
   }
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("button"), 일 = b?.dataset.do;

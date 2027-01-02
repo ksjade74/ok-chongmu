@@ -19,7 +19,8 @@ const 점 = (색) => `<i class="dot" style="background:${색}"></i>`;
     ${줄("move", "M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM14 14h6M14 17.500h3M20 17v3", "다른 기기로 옮기기")}
     ${넘긴 ? "" : 줄("import", "M12 15V5M8 9l4-4 4 4M4.500 16v2.500A1.500 1.500 0 0 0 6 20h12a1.500 1.500 0 0 0 1.500-1.500V16", "명단 가져오기")}</ul>
     <h2 class="group">도움말</h2><ul class="card go set">${줄("help", "M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17M9.600 9.600a2.500 2.500 0 0 1 4.800.9c0 1.700-2.400 2.100-2.400 3.600M12 17.200h.01", "사용법")}</ul>
-    <button type="button" class="line wide red" id="delGroup">${esc(g.이름)} 삭제</button>`;
+    <button type="button" class="line wide red" id="delGroup">${esc(g.이름)} 삭제</button>
+    <p class="brand"><img src="logo.svg" alt="" width="56" height="56">옥총무</p>`;
 };
 $("view-settings").onclick = (e) => {
   const 단추 = e.target.closest("button"), g = 지금모임();
