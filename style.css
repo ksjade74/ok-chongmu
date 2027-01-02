@@ -129,10 +129,10 @@ pre { font: inherit; white-space: pre-wrap; margin-top: .5rem; }
 .notice p { flex: 1; min-width: 0; display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: .9375rem; line-height: 1.35; padding: .5rem 0; } .notice p svg { color: var(--key); width: 1.25rem; height: 1.25rem; }
 .notice button { min-height: 2.75rem; min-width: 3rem; border: 0; background: none; color: var(--muted); font-size: .9375rem; font-weight: 600; white-space: nowrap; }
 .notice.none { justify-content: center; padding: 0 1rem; background: none; color: #fff; border: 1.5px dashed rgb(255 255 255 / .75); border-radius: 999px; font-weight: 700; font-size: .9375rem; } .notice.none svg { width: 1.125rem; height: 1.125rem; }
-.flow { flex: 1; min-width: 0; overflow: hidden; container-type: inline-size; height: 1.35em; } .flow > span { display: inline-block; white-space: nowrap; animation: flow 12s linear infinite; }
-.stop .flow > span { animation-play-state: paused; }
+.flow { flex: 1; min-width: 0; overflow: hidden; container-type: inline-size; height: 1.35em; } .flow > span { display: inline-block; white-space: nowrap; } .flow.run > span { animation: flow 12s linear infinite; }
+.stop .flow.run > span { animation-play-state: paused; }
 @keyframes flow { from { transform: translateX(100cqw); } to { transform: translateX(-100%); } }
-@media (prefers-reduced-motion: reduce) { .flow { overflow-x: auto; scrollbar-width: none; } .flow > span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .flow { overflow-x: auto; scrollbar-width: none; } .flow.run > span { animation: none; } }
 .hero { padding: 0 .25rem; }
 .heroname { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
 .heroname h2 { display: flex; align-items: center; gap: .5rem; min-width: 0; } .hero h2 { font-size: 1.125rem; font-weight: 800; }
@@ -195,3 +195,5 @@ fieldset { border: 0; margin: .875rem 0 0; padding: 0; min-width: 0; } legend { 
 .hint + .buttons { margin-top: .75rem; }
 .rhead > a { min-height: 3rem; display: grid; place-items: center; }
 .home .sample:not([hidden]) { border-radius: 1.25rem; margin: 0 max(1rem, calc(50% - 17rem)) .75rem; padding: .75rem 1rem; }
+.paynotice { padding-block: .25rem; } .paynotice[open] { padding-bottom: 1rem; } .paynotice summary { min-height: 3rem; font-size: 1rem; font-weight: 700; color: var(--ink); justify-content: space-between; }
+.before { font-size: .9375rem; margin: .125rem 0 .625rem; }

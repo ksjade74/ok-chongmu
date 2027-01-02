@@ -39,16 +39,18 @@
       <div class="scroll"><table id="attend"></table></div>
     </div>
     <a class="main wide center" href="#pay">낼 돈 보기</a>
-    <button type="button" class="line wide" id="noMeeting">이번 달은 모임 없이 넘어가기</button>
+    <button type="button" class="line wide" id="noMeeting">이번 달 모임 취소하고 넘어가기</button>
   </section>
   <section id="view-pay" hidden>
     <div class="card recent" id="recent"></div>
     <div class="totals" id="totals"></div>
     <div id="account"></div>
+    <details class="card paynotice" id="payNotice"><summary id="payNoticeWhen"></summary><pre id="payNoticeText"></pre>
+      <button type="button" class="main wide" id="payShare">밴드·카톡으로 보내기</button><button type="button" class="line wide" id="payCopy">글 복사</button></details>
     <ul class="card people" id="people"></ul>
   </section>
   <section id="view-text" hidden>
-    <p class="hint intro">모임 뒤 밴드나 단톡방에 올릴 글입니다. 비용과 참석을 넣으면 저절로 써집니다.</p>
+    <p class="hint intro" id="noticeWhen"></p>
     <div class="card"><pre id="notice"></pre></div>
     <button type="button" class="main wide" id="shareNotice">밴드·카톡으로 보내기</button>
     <button type="button" class="line wide" id="copyNotice">글 복사</button>
