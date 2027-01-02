@@ -18,7 +18,7 @@
   <a id="back" class="back" href="#home" hidden aria-label="뒤로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
   <div><h1 id="title">옥총무</h1><p id="headline"></p></div>
   <button type="button" id="toMain" class="tomain" hidden>메인 모임으로</button>
-  <a id="toSettings" class="back" href="#settings" hidden aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true" class="dots3"><path d="M12 5.500h.01M12 12h.01M12 18.500h.01"/></svg></a>
+  <a id="toSettings" class="back" href="#group" hidden aria-label="모임 설정"><svg viewBox="0 0 24 24" aria-hidden="true" class="dots3"><path d="M12 5.500h.01M12 12h.01M12 18.500h.01"/></svg></a>
 </header>
 <p id="sample" class="sample" hidden>지어낸 예시입니다. 둘러보신 뒤 <a href="#new">내 모임 만들기</a>를 눌러 주세요.</p>
 <div id="editBar" class="editbar" hidden><b id="editName"></b><button type="button" class="line" id="editCancel">취소</button><button type="button" class="main" id="editSave">저장</button></div>
@@ -39,8 +39,8 @@
       <p class="hint" id="noMembers" hidden>회원이 없습니다. <a href="#members">회원부터 추가해 주세요.</a></p>
       <div class="scroll"><table id="attend"></table></div>
     </div>
-    <a class="main wide center" href="#pay">낼 돈 보기</a>
-    <button type="button" class="line wide" id="noMeeting">이번 달 모임 취소하고 넘어가기</button>
+    <a class="main wide center" href="#pay">정산 보기</a>
+    <button type="button" class="line wide" id="noMeeting">모임 취소하고 넘어가기</button>
   </section>
   <section id="view-pay" hidden>
     <div class="card recent" id="recent"></div>
@@ -77,6 +77,8 @@
     </div>
   </section>
   <section id="view-settings" hidden></section>
+  <section id="view-group" hidden></section>
+  <section id="view-news" hidden></section>
   <section id="view-handover" hidden></section>
   <section id="view-share" hidden></section>
   <section id="view-theme" hidden></section>
@@ -128,9 +130,9 @@
 </main>
 
 <nav class="tabs" aria-label="화면">
-  <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.500L12 4l8 6.500V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9.500 20v-6h5v6"/></svg>홈</a><a href="#cost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3.500"/></svg>모임 내역</a>
-  <button type="button" id="addMeeting"><span class="fab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span id="startLabel"></span></button>
-  <a href="#pay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 6h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2M12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5"/></svg>낼 돈</a><a href="#text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.500h8M8 12.500h5.500"/></svg>밴드 글</a>
+  <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.500L12 4l8 6.500V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9.500 20v-6h5v6"/></svg>홈</a><a href="#cost" class="editonly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3.500"/></svg>모임 내역</a><a href="#pay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 6h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2M12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5"/></svg>정산</a>
+  <button type="button" id="addMeeting"><span class="fab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>내역 추가</button>
+  <a href="#text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.500h8M8 12.500h5.500"/></svg>글 공유</a><a href="#settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 5.6L10.8 3.2L13.2 3.2L13.5 5.6L15.5 6.4L17.4 4.9L19.1 6.6L17.6 8.5L18.4 10.5L20.8 10.8L20.8 13.2L18.4 13.5L17.6 15.5L19.1 17.4L17.4 19.1L15.5 17.6L13.5 18.4L13.2 20.8L10.8 20.8L10.5 18.4L8.5 17.6L6.6 19.1L4.9 17.4L6.4 15.5L5.6 13.5L3.2 13.2L3.2 10.8L5.6 10.5L6.4 8.5L4.9 6.6L6.6 4.9L8.5 6.4zM12 9.200a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600"/></svg>설정</a>
 </nav>
 <div id="toast" class="toast" role="status"></div>
 
