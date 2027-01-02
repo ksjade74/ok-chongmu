@@ -148,7 +148,7 @@ function 지난글(p) {
 function 보일글() {
   if (쓸수()) return 결과.오류.length ? null : { 때: `${날(자료.모임일)} 모임`, 글: 안내글(볼자료(), 결과), 장부: 장부용(볼자료(), 결과) };
   const p = 자료.지난모임.find((x) => x.글);
-  return p ? { 지난: true, 때: 기록이름(p), 글: 지난글(p), 장부: p.장부 } : null;
+  return p ? { 지난: p, 때: 기록이름(p), 글: 지난글(p), 장부: p.장부 } : null;
 }
 /* 계산해서 바뀌는 곳만 다시 그린다. 입력 중인 칸은 건드리지 않는다 */
 function 다시계산() {
@@ -254,18 +254,29 @@ function 모임요약(g) {
   const 안낸 = 계산(떼자료(g.자료)).사람.filter((p) => p.잔액 < 0);
   return { 명: 안낸.length, 돈: 안낸.reduce((s, p) => s - p.잔액, 0) };
 }
-// 세로 진행선. 단계마다 지금 할 일을 한 줄로 적는다
-function 진행(안낸) {
-  const 모두 = 결과.사람.length, 시작 = 시작됨(자료), 쓴 = 결과.차수.filter((c) => c.금액 > 0), 온 = new Set(쓴.flatMap((c) => c.참석)).size;
-  const 단계 = [
-    ["비용 입력", 쓴.length && !결과.오류.length, "cost", `${쓴.length > 1 ? `${쓴.length}차까지, ` : ""}${온}명 참석`, 쓴.length ? "빠진 내용이 있습니다" : "쓴 돈과 온 사람을 넣어 주세요"],
-    ["글 공유", 시작 && 자료.글보냄 === 글열쇠(), "text", "회비 안내 글을 보냈습니다", 시작 ? "회비 안내 글을 보내 주세요" : "비용을 넣으면 글이 써집니다"],
-    ["입금 확인", 시작 && !안낸.length, "pay", "모두 냈습니다", 시작 ? `${모두}명 중 ${모두 - 안낸.length}명이 냈습니다` : "모임 뒤에 확인합니다"]];
+// 세로 진행선. 모임 카드마다 하나씩 있고, 보고 있는 카드의 것만 보인다. 단계는 [이름, 끝, 갈 곳, 설명, 표]
+function 진행선(제목, 단계, 막대) {
   const 차례 = 단계.findIndex(([, 끝]) => !끝);
-  return `<ol class="steps" aria-label="정산 ${차례 < 0 ? "완료" : "진행"}">${단계.map(([이름, 끝, 갈곳, 끝말, 할말], k) => {
-    const 표 = 끝 ? "끝" : k === 2 && 시작 ? `${안낸.length}명 남음` : k === 차례 ? "할 차례" : "";
-    return `<li class="${끝 ? "done" : k === 차례 ? "now" : "wait"}"><a href="#${갈곳}"><span class="node">${끝 ? 체크 : k + 1}</span><span><b>${이름}</b><small>${끝 ? 끝말 : 할말}</small></span>${표 ? `<em>${표}</em>` : ""}${k === 2 && 시작 && !끝 ? `<span class="bar"><i style="width:${(모두 - 안낸.length) / 모두 * 100}%"></i></span>` : ""}</a></li>`;
-  }).join("")}</ol>`;
+  return `<div class="flowcard"><h2>${제목} 진행</h2><ol class="steps" aria-label="정산 ${차례 < 0 ? "완료" : "진행"}">${단계.map(([이름, 끝, 갈곳, 말, 표], k) =>
+    `<li class="${끝 ? "done" : k === 차례 ? "now" : "wait"}"><a href="#${갈곳}"><span class="node">${끝 ? 체크 : k + 1}</span><span><b>${이름}</b><small>${말}</small></span>${표 || k === 차례 ? `<em>${표 || "할 차례"}</em>` : ""}${k === 2 && 막대 != null ? `<span class="bar"><i style="width:${막대 * 100}%"></i></span>` : ""}</a></li>`).join("")}</ol></div>`;
+}
+const 차수말 = (수, 온) => `${수 > 1 ? `${수}차까지, ` : ""}${온}명 참석`;
+function 이번진행(제목, 안낸) {
+  const 모두 = 결과.사람.length, 쓴 = 결과.차수.filter((c) => c.금액 > 0), 다넣음 = 쓴.length > 0 && !결과.오류.length, 보냄 = 자료.글보냄 === 글열쇠();
+  if (!시작됨(자료)) return 진행선(제목, [["비용 입력", false, "cost", "쓴 돈과 온 사람을 넣어 주세요"], ["글 공유", false, "text", "비용을 넣으면 글이 써집니다"], ["입금 확인", false, "pay", "모임 뒤에 확인합니다"]]);
+  return 진행선(제목, [["비용 입력", 다넣음, "cost", 다넣음 ? 차수말(쓴.length, new Set(쓴.flatMap((c) => c.참석)).size) : "빠진 내용이 있습니다", 다넣음 && "끝"],
+    ["글 공유", 보냄, "text", 보냄 ? "회비 안내 글을 보냈습니다" : "회비 안내 글을 보내 주세요", 보냄 && "끝"], 입금단계(안낸.length, 모두, "pay")], 안낸.length ? (모두 - 안낸.length) / 모두 : null);
+}
+const 입금단계 = (남, 모두, 갈곳) => ["입금 확인", !남, 갈곳, 남 ? `${모두}명 중 ${남}명 입금 전` : "모두 냈습니다", 남 ? `${남}명 남음` : "끝"];
+// 지난 모임의 진행. 새 모임을 넣기 전에는 마지막 모임의 돈을 아직 받고 있으므로 지금 잔액을, 그 앞 모임은 보관할 때의 기록을 쓴다
+function 지난진행(p, 받는중) {
+  const 여기 = `past/${esc(p.id)}`, 사람 = 받는중 ? 결과.사람 : p.사람, 모두 = 사람.length, 남 = 사람.filter((x) => x.잔액 < 0).length, 걷은 = 걷은글(p.걷은돈);
+  const 비용 = p.차수.length ? 차수말(p.차수.length, Math.max(...p.차수.map((c) => c.인원 || 0))) : 걷은 ? `고정 회비 1인 ${esc(걷은)}` : "걷은 돈이 없습니다";
+  const 글 = p.글보냄 ? ["글 공유", true, 여기, "회비 안내 글을 보냈습니다", "끝"] : 받는중 && 남 ? ["글 공유", false, "text", "회비 안내 글을 보내 주세요"]
+    : ["글 공유", true, 여기, p.글 ? "안내 글을 다시 볼 수 있습니다" : "남은 안내 글이 없습니다", p.글 ? "보기" : ""];
+  const 입금 = !모두 ? ["입금 확인", true, 여기, "사람별 기록이 없습니다"] : 입금단계(남, 모두, 받는중 ? "pay" : 여기);
+  if (남 && !받는중) 입금[3] += ", 다음으로 넘김";
+  return 진행선(p.차수.length ? 기록이름(p) : `${기록이름(p)} 회비`, [["비용 입력", true, 여기, 비용, "끝"], 글, 입금], 남 ? (모두 - 남) / 모두 : null);
 }
 // 몇 명이 냈는지 보여 주는 원
 const 원그래프 = (냄, 모두, 아래) => `<span class="ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.500"/>${냄 ? `<circle class="on" cx="18" cy="18" r="15.500" pathLength="100" stroke-dasharray="${냄 / 모두 * 100} 100"/>` : ""}</svg><span><b>${아래 === "냄" ? `${냄}/${모두}명` : `${모두}명`}</b><small>${아래}</small></span></span>`;
@@ -280,15 +291,17 @@ function 홈그리기() {
   const 돈줄 = (갈곳, 제목, 말, 값) => `<a class="due" href="#${갈곳}"><span><b>${제목}</b><small>${말}</small></span>${값 ? `<strong>${원(값)}</strong>` : ""}${화살}</a>`;
   const 앞 = 자료.지난모임[0], 까지 = 시작 ? 날(자료.모임일) : 앞 && (앞.차수.length ? 날(앞.날짜) : 기록이름(앞)), 낸 = 결과.사람.length - 안낸.length;
   const 받을 = !자료.회원.length ? "" : 돈줄("pay", 안낸.length ? "아직 받을 돈" : "받을 돈 없음", 안낸.length ? `${까지 ? `${까지}까지 ` : ""}${안낸.length}명` : "모두 냈습니다", 안낸.reduce((s, p) => s - p.잔액, 0));
-  const 볼달 = 새날().slice(0, 7), 이번 = 시작 ? 카드("cost", `${날(자료.모임일)} 모임`, 결과.차수.filter((c) => c.금액 > 0), "", "", 원그래프(낸, 결과.사람.length, "냄"), 받을)
-    : 카드("cost", 지난.some((p) => p.날짜.startsWith(볼달)) ? "다음 모임" : `${달(볼달)}월 모임`, [], "모임 전", "마치면 비용을 넣어 주세요", 원그래프(0, 자료.회원.length, "회원"), 받을);
-  // 지난 모임 카드의 그래프와 돈은 그 모임을 보관할 때의 것이다
+  const 볼달 = 새날().slice(0, 7), 이번이름 = 시작 ? `${날(자료.모임일)} 모임` : 지난.some((p) => p.날짜.startsWith(볼달)) ? "다음 모임" : `${달(볼달)}월 모임`;
+  const 이번 = 시작 ? 카드("cost", 이번이름, 결과.차수.filter((c) => c.금액 > 0), "", "", 원그래프(낸, 결과.사람.length, "냄"), 받을)
+    : 카드("cost", 이번이름, [], "모임 전", "마치면 비용을 넣어 주세요", 원그래프(0, 자료.회원.length, "회원"), 받을);
+  // 마지막 모임은 새 모임을 넣기 전까지 지금 잔액으로, 그 앞 모임은 보관할 때의 잔액으로 보여 준다
+  const 받는중 = (p) => !시작 && p === 앞 && p.사람.length > 0;
   const 지난카드 = (p) => {
-    const 남 = p.사람.filter((x) => x.잔액 < 0), 수 = p.사람.length, 온 = Math.max(0, ...p.차수.map((c) => c.인원 || 0)); // 사람별 기록이 없으면 온 사람 수만
+    const 중 = 받는중(p), 사람 = 중 ? 결과.사람 : p.사람, 남 = 사람.filter((x) => x.잔액 < 0), 수 = 사람.length, 온 = Math.max(0, ...p.차수.map((c) => c.인원 || 0)); // 사람별 기록이 없으면 온 사람 수만
     return 카드(`past/${esc(p.id)}`, 기록이름(p), p.차수, p.차수.length ? "" : "모임 취소", 걷은글(p.걷은돈) ? `1인 ${esc(걷은글(p.걷은돈))}` : "", 수 ? 원그래프(수 - 남.length, 수, "냄") : 온 ? 원그래프(0, 온, "참석") : "",
-      돈줄(`past/${esc(p.id)}`, 남.length ? "그때 남은 돈" : "내역 보기", 남.length ? `${남.length}명, 다음으로 넘김` : 수 ? "그때 모두 냈습니다" : "비용과 안내 글", 남.reduce((s, x) => s - x.잔액, 0)));
+      중 ? 받을 : 돈줄(`past/${esc(p.id)}`, 남.length ? "그때 남은 돈" : "내역 보기", 남.length ? `${남.length}명, 다음으로 넘김` : 수 ? "그때 모두 냈습니다" : "비용과 안내 글", 남.reduce((s, x) => s - x.잔액, 0)));
   };
-  const 카드들 = !시작 && !지난.length ? [] : [이번, ...지난.slice(0, 5).map(지난카드)];
+  const 카드들 = !시작 && !지난.length ? [] : [이번, ...지난.slice(0, 5).map(지난카드)], 진행들 = [이번진행(이번이름, 안낸), ...지난.slice(0, 5).map((p) => 지난진행(p, 받는중(p)))];
   const 첫걸음 = `<section class="hero"><div class="heroname"><p class="when">첫 모임</p><a href="#members">회원 ${자료.회원.length}명</a></div><p class="first">${자료.회원.length > 1 ? "비용과 참석을 넣으면 각자 낼 돈이 나옵니다." : "함께하는 회원부터 추가해 주세요."}</p>
     <a class="white" href="#${자료.회원.length > 1 ? "cost" : "members"}">${자료.회원.length > 1 ? "첫 모임 비용 넣기" : "회원 추가하기"}</a><a class="white line2" href="#rules">매달 걷는 돈 정하기</a>${안낸.length ? 받을 : ""}</section>`;
   const 전자리 = document.querySelector(".meets")?.dataset.of === g.id ? 본카드 : 0;
@@ -296,7 +309,7 @@ function 홈그리기() {
     ${g.공지 ? `<div class="notice"><p>${그림("M4 10v4h3l8 4V6l-8 4zM18 9.500c1 1.400 1 3.600 0 5")}<span class="flow"><span>${esc(g.공지)}</span></span></p><button type="button" data-sheet="공지" aria-label="공지 고치기">고치기</button></div>` : `<button type="button" class="notice none" data-sheet="공지">${그림("M12 5v14M5 12h14")}공지 넣기</button>`}
     ${카드들.length ? `<section class="meets" data-of="${esc(g.id)}" aria-label="날짜별 모임">${카드들.join("")}</section>
     <div class="meetfoot"><a href="#members">회원 ${자료.회원.length}명</a><span class="dots" aria-hidden="true">${카드들.length > 1 ? "<i></i>".repeat(카드들.length) : ""}</span>${지난.length ? '<a href="#history">모두 보기</a>' : "<span></span>"}</div>
-    <section class="status"><h2>${시작 ? `${날(자료.모임일)} 모임` : "다음 모임"} 진행</h2>${진행(안낸)}</section>` : 첫걸음}
+    <section class="status">${진행들.join("")}</section>` : 첫걸음}
   </div>`}
   <section class="others"><h2>다른 모임</h2>${통장.모임.length > 1 ? `<ul>${통장.모임.filter((x) => x !== g).map((x) => { const r = 모임요약(x); return `<li><button type="button" data-group="${esc(x.id)}"><span class="mark" style="background:${색들[x.색][1]}">${모임그림(x)}</span>
       <span><b>${esc(x.이름)}${x.id === 통장.메인 ? '<span class="role">메인</span>' : ""}</b><small>회원 ${떼자료(x.자료).회원.length}명</small></span><span class="val ${r.명 && !x.넘김 ? "owe" : ""}">${x.넘김 ? "보기만" : r.명 ? 원(r.돈) : "받을 돈 없음"}</span>${화살}</button></li>`; }).join("")}</ul>` : ""}
@@ -307,6 +320,7 @@ function 홈그리기() {
       const 끝 = 칸.scrollWidth - 칸.clientWidth;
       본카드 = 끝 > 0 ? Math.round(칸.scrollLeft / 끝 * (카드들.length - 1)) : 0;
       document.querySelectorAll(".dots i").forEach((x, k) => x.classList.toggle("on", k === 본카드));
+      document.querySelectorAll(".flowcard").forEach((x, k) => x.classList.toggle("on", k === 본카드)); // 아래 진행도 보고 있는 모임의 것으로 바꾼다
     };
     칸.scrollLeft = 칸.children[전자리]?.offsetLeft - 칸.firstElementChild.offsetLeft || 0;
     점찍기(); 칸.onscroll = 점찍기;
@@ -533,9 +547,9 @@ document.addEventListener("click", async (e) => {
 
 // 이번 모임을 지난 모임에 보관하고, 잔액을 넘겨 그 날짜의 새 모임을 연다
 function 마감(마지막, 날짜, 글) {
-  const r = 계산(마지막), { 지난모임, 예시, 모임없음, 글보냄, ...원본 } = 마지막, 직책 = new Map(마지막.회원.map((m) => [m.id, m.직책]));
+  const r = 계산(마지막), 보냈음 = 마지막 === 자료 && 자료.글보냄 && 자료.글보냄 === 글열쇠(), { 지난모임, 예시, 모임없음, 글보냄, ...원본 } = 마지막, 직책 = new Map(마지막.회원.map((m) => [m.id, m.직책]));
   통째로({ ...빈자료(), 예시, 모임일: 날짜, 조건: 자료.조건, 회원: r.사람.map((p) => ({ id: p.id, 이름: p.이름, 이전: p.잔액, 직책: 직책.get(p.id) })),
-    지난모임: [{ id: 새id(), ...기록(마지막, r), 원본 }, ...지난모임] }, 글);
+    지난모임: [{ id: 새id(), ...기록(마지막, r), ...(보냈음 ? { 글보냄: true } : {}), 원본 }, ...지난모임] }, 글);
 }
 /* 날짜별 모임 카드. 손가락은 브라우저가 밀어 주고, PC에서는 마우스로 끌어서 넘긴다 */
 let 끌기 = null;
@@ -623,13 +637,12 @@ $("editSave").onclick = () => {
   수정끝({ ...본, 예시, 회원: r.회원, 지난모임: r.지난모임 }, "고쳤습니다.");
 };
 $("recent").onclick = (e) => { if (e.target.hasAttribute("data-edit")) 수정열기(자료.지난모임[0]); };
-$("view-past").onclick = (e) => {
+$("view-past").onclick = async (e) => {
   const 일 = e.target.dataset.past, p = 자료.지난모임.find((x) => x.id === decodeURIComponent(location.hash).split("/")[1]);
   if (!일 || !p) return;
   const 나머지 = 자료.지난모임.filter((x) => x !== p);
-  if (일 === "copy") 복사(지난글(p), false);
+  if ((일 === "copy" && await 복사(지난글(p), false)) || (일 === "share" && await 보내기(지난글(p), false))) { p.글보냄 = true; 저장(); }
   if (일 === "delete" && confirm(`${날(p.날짜)} 기록과 영수증을 지울까요? 되돌릴 수 없습니다.\n회원 잔액은 그대로입니다.`)) { 통째로({ ...자료, 지난모임: 나머지 }, "기록을 지웠습니다."); }
-  if (일 === "share") 보내기(지난글(p), false);
   if (일 === "ledger") 복사(p.장부, false, "팀장과의 대화에");
   if (일 === "edit") 수정열기(p);
 };
@@ -734,7 +747,7 @@ const 글하기 = (보냄) => async () => {
   const 글 = 보일글();
   if (!글) return 알림(못씀());
   const 됨 = await (보냄 ? 보내기(글.글, false) : 복사(글.글, false));
-  if (됨 && !글.지난 && !자료.수정) { 자료.글보냄 = 글열쇠(); 저장(); }
+  if (됨 && !자료.수정) { if (글.지난) 글.지난.글보냄 = true; else 자료.글보냄 = 글열쇠(); 저장(); }
 };
 $("shareNotice").onclick = $("payShare").onclick = 글하기(true);
 $("copyNotice").onclick = $("payCopy").onclick = 글하기(false);

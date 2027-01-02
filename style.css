@@ -249,6 +249,7 @@ fieldset { border: 0; margin: .875rem 0 0; padding: 0; min-width: 0; } legend { 
 .home:not(.viewer) .notice:not(.none) { background: none; padding: 0 .25rem; margin: 0; } .home:not(.viewer) .notice:not(.none) p { font-weight: 500; } .home:not(.viewer) .notice:not(.none) :is(p, svg) { color: #474e63; } .home:not(.viewer) .notice.none { color: var(--key); border-color: #929bad; margin: 0 0 .625rem; }
 .home:not(.viewer) .meetfoot { color: var(--key); } .home:not(.viewer) .meetfoot a { color: inherit; } .home:not(.viewer) .dots i { background: currentColor; opacity: .3; } .home:not(.viewer) .dots .on { opacity: 1; }
 .home:not(.viewer) .hero { background: var(--key); color: #fff; border-radius: 1.625rem; padding: .75rem 1.125rem 1rem; }
+.status { display: grid; } .flowcard { grid-area: 1 / 1; visibility: hidden; min-width: 0; } .flowcard.on { visibility: visible; }
 .status h2 { margin: 0 0 .625rem; font-size: 1rem; font-weight: 700; } .status { border: 1px solid var(--line); border-radius: 1.625rem; padding: .875rem 1rem; }
 .steps { display: block; list-style: none; margin: 0; padding: 0; text-align: left; } .steps li { position: relative; } .steps li + li { padding-top: .75rem; }
 .steps li:not(:last-child)::after { content: ""; position: absolute; left: 13.5px; top: 30px; bottom: -.75rem; width: 3px; background: #c5ccdb; } .steps li + li:not(:last-child)::after { top: calc(30px + .75rem); } .steps li.done:not(:last-child)::after { background: var(--key); }
